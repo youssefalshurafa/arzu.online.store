@@ -4,4 +4,7 @@ export const TAGS = {
   product: (slug: string) => `product:${slug}`,
   categories: "categories",
   shippingZones: "shipping-zones",
+  siteContent: "site-content",
+  pages: "pages",
+  page: (slug: string) => `page:${slug}`,
 } as const;

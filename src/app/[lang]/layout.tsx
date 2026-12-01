@@ -6,6 +6,7 @@ import { Footer } from "@/components/store/footer";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { DictionaryProvider } from "@/components/providers/dictionary-provider";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
+import { getSiteContent } from "@/lib/content/queries";
 import { dirFor, locales } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 
@@ -14,14 +15,16 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const dict = await getDictionary();
+  const [locale, content] = await Promise.all([getLocale(), getSiteContent()]);
+  const title = content.seo.title[locale];
+  const description = content.seo.description[locale];
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   return {
     metadataBase: new URL(siteUrl),
-    title: { default: dict.meta.title, template: "%s · ARZU" },
-    description: dict.meta.description,
+    title: { default: title, template: "%s · ARZU" },
+    description,
     alternates: { languages: { en: "/", ar: "/ar" } },
-    openGraph: { siteName: "ARZU", type: "website", title: dict.meta.title, description: dict.meta.description },
+    openGraph: { siteName: "ARZU", type: "website", title, description },
   };
 }
 

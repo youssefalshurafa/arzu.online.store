@@ -215,8 +215,6 @@ const ar: Dictionary = {
     help: "مساعدة",
     contact: "تواصلي معنا",
     whatsapp: "واتساب",
-    shipping: "الشحن والتوصيل",
-    exchange: "سياسة الاستبدال",
     rights: "جميع الحقوق محفوظة.",
   },
   validation: {

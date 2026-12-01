@@ -2,6 +2,7 @@ import Link from "next/link";
 import Form from "next/form";
 import { Search, UserRound } from "lucide-react";
 import { getCategories } from "@/lib/data/catalog";
+import { getSiteContent } from "@/lib/content/queries";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath } from "@/lib/i18n/config";
 import { CartButton } from "./cart-button";
@@ -10,7 +11,8 @@ import { MobileMenu } from "./mobile-menu";
 
 export async function Header() {
   const locale = await getLocale();
-  const [dict, categories] = await Promise.all([getDictionary(locale), getCategories()]);
+  const [dict, categories, content] = await Promise.all([getDictionary(locale), getCategories(), getSiteContent()]);
+  const announcement = content.announcement.enabled ? content.announcement.text[locale] : "";
   const navCategories = categories
     .filter((c) => c.productCount > 0)
     .map((c) => ({ slug: c.slug, name: locale === "ar" ? c.nameAr : c.nameEn }));
@@ -18,7 +20,7 @@ export async function Header() {
 
   return (
     <header className="sticky top-0 z-40">
-      <div className="bg-ink px-4 py-2 text-center text-[12px] tracking-wide text-white/90">{dict.announcement}</div>
+      {announcement && <div className="bg-ink px-4 py-2 text-center text-[12px] tracking-wide text-white/90">{announcement}</div>}
       <div className="border-b border-line bg-canvas/90 backdrop-blur supports-backdrop-filter:bg-canvas/80">
         <div className="container-page flex h-16 items-center gap-3">
           <MobileMenu categories={navCategories} />

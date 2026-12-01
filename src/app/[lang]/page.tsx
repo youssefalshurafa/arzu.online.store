@@ -1,30 +1,40 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Banknote, RotateCcw, Truck } from "lucide-react";
+import { ArrowRight, Banknote, Gift, Heart, RotateCcw, ShieldCheck, Shirt, Sparkles, Truck, type LucideIcon } from "lucide-react";
 import { getCategories, getFeaturedProducts, getNewArrivals } from "@/lib/data/catalog";
+import { getSiteContent } from "@/lib/content/queries";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath } from "@/lib/i18n/config";
 import { plural } from "@/lib/i18n/interpolate";
 import { ProductGrid } from "@/components/store/product-grid";
 import { ProductImage } from "@/components/store/product-image";
 import { buttonClasses } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { HighlightIcon } from "@/lib/content/schema";
+
+const HIGHLIGHT_ICONS: Record<HighlightIcon, LucideIcon> = {
+  banknote: Banknote,
+  truck: Truck,
+  "rotate-ccw": RotateCcw,
+  "shield-check": ShieldCheck,
+  sparkles: Sparkles,
+  heart: Heart,
+  shirt: Shirt,
+  gift: Gift,
+};
 
 export default async function HomePage() {
   const locale = await getLocale();
-  const [dict, categories, featured, newArrivals] = await Promise.all([
+  const [dict, content, categories, featured, newArrivals] = await Promise.all([
     getDictionary(locale),
+    getSiteContent(),
     getCategories(),
     getFeaturedProducts(4),
     getNewArrivals(8),
   ]);
   const shopHref = localePath(locale, "/shop");
   const arrowClass = "h-4 w-4 rtl:rotate-180";
-
-  const perks = [
-    { icon: Banknote, title: dict.home.perks.codTitle, text: dict.home.perks.codText },
-    { icon: Truck, title: dict.home.perks.shippingTitle, text: dict.home.perks.shippingText },
-    { icon: RotateCcw, title: dict.home.perks.exchangeTitle, text: dict.home.perks.exchangeText },
-  ];
+  const { hero, highlights } = content;
+  const columns = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-2 lg:grid-cols-4"][highlights.items.length];
 
   return (
     <>
@@ -32,51 +42,54 @@ export default async function HomePage() {
       <section className="bg-sand/70">
         <div className="container-page grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
           <div className="max-w-xl space-y-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-dark">{dict.hero.eyebrow}</p>
+            {hero.eyebrow[locale] && (
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-dark">{hero.eyebrow[locale]}</p>
+            )}
             <h1 className="font-display text-5xl leading-[1.05] font-medium tracking-tight text-ink md:text-6xl lg:text-7xl">
-              {dict.hero.title}
+              {hero.title[locale]}
             </h1>
-            <p className="max-w-md text-base leading-relaxed text-ink-soft md:text-lg">{dict.hero.subtitle}</p>
+            {hero.subtitle[locale] && (
+              <p className="max-w-md text-base leading-relaxed whitespace-pre-line text-ink-soft md:text-lg">{hero.subtitle[locale]}</p>
+            )}
             <div className="flex flex-wrap gap-3 pt-2">
               <Link href={shopHref} className={buttonClasses("primary", "lg")}>
-                {dict.hero.cta}
+                {hero.ctaLabel[locale]}
                 <ArrowRight className={arrowClass} />
               </Link>
-              <Link href={`${shopHref}?sort=newest`} className={buttonClasses("outline", "lg")}>
-                {dict.hero.secondaryCta}
-              </Link>
+              {hero.secondaryCtaLabel[locale] && (
+                <Link href={`${shopHref}?sort=newest`} className={buttonClasses("outline", "lg")}>
+                  {hero.secondaryCtaLabel[locale]}
+                </Link>
+              )}
             </div>
           </div>
           <div className="relative aspect-4/3 overflow-hidden rounded-3xl bg-sand shadow-sm">
-            <Image
-              src="/images/hero.svg"
-              alt=""
-              fill
-              preload
-              unoptimized
-              sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-cover"
-            />
+            <ProductImage src={hero.image} alt="" fill preload sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
           </div>
         </div>
       </section>
 
-      {/* Perks */}
-      <section className="border-y border-line bg-surface">
-        <ul className="container-page grid gap-6 py-6 sm:grid-cols-3">
-          {perks.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-soft text-rose-dark">
-                <Icon className="h-5 w-5" strokeWidth={1.6} />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">{title}</p>
-                <p className="text-sm text-muted">{text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* Highlights */}
+      {highlights.items.length > 0 && (
+        <section className="border-y border-line bg-surface">
+          <ul className={cn("container-page grid gap-6 py-6", columns)}>
+            {highlights.items.map((item, index) => {
+              const Icon = HIGHLIGHT_ICONS[item.icon];
+              return (
+                <li key={index} className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-soft text-rose-dark">
+                    <Icon className="h-5 w-5" strokeWidth={1.6} />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold">{item.title[locale]}</p>
+                    {item.text[locale] && <p className="text-sm text-muted">{item.text[locale]}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* Categories */}
       {categories.length > 0 && (

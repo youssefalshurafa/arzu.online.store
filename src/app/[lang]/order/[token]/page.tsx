@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CircleCheck, MessageCircle } from "lucide-react";
 import { getOrderByToken } from "@/lib/data/orders";
+import { getSiteContent } from "@/lib/content/queries";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath, type Locale } from "@/lib/i18n/config";
 import { t } from "@/lib/i18n/interpolate";
@@ -47,7 +48,7 @@ async function OrderDetails({
   dict: Dictionary;
 }) {
   const { token } = await params;
-  const order = await getOrderByToken(token);
+  const [order, content] = await Promise.all([getOrderByToken(token), getSiteContent()]);
   if (!order) notFound();
 
   const [subtitleBefore, subtitleAfter = ""] = dict.confirmation.subtitle.split("{phone}");
@@ -67,6 +68,7 @@ async function OrderDetails({
       },
       locale,
     ),
+    content.footer.whatsapp,
   );
 
   return (

@@ -27,7 +27,7 @@ npm run dev                      # http://localhost:3000
 | `AUTH_SECRET` | Session encryption key — generate with `npx auth secret`. |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Optional. "Continue with Google" appears automatically when both are set. |
 | `NEXT_PUBLIC_SITE_URL` | Public URL of the store (used in metadata and payment return URLs). |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp number that receives orders, international format without `+` (e.g. `201001234567`). |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Default WhatsApp number for orders, international format without `+` (e.g. `201001234567`). Once an admin saves **Site content → Footer & contact**, that number is used instead. |
 | `LOW_STOCK_THRESHOLD` | Sizes at or below this stock show as low-stock alerts in the admin (default 5). |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | First admin account, created by `npm run db:seed`. |
 | `PAYMOB_*`, `FAWRY_*` | Optional online payments — see [Payments](#payments). |
@@ -42,7 +42,7 @@ npm run dev                      # http://localhost:3000
 | `npm run typecheck` / `lint` | TypeScript and ESLint checks |
 | `npm run db:migrate` | Create/apply migrations in development (`prisma migrate dev`) |
 | `npm run db:deploy` | Apply migrations in production (`prisma migrate deploy`) |
-| `npm run db:seed` | Insert/update sample data — safe to re-run (existing stock is not overwritten) |
+| `npm run db:seed` | Add sample data that is missing (categories, products, governorates, pages, admin). Safe to re-run: it never overwrites anything edited in the admin, but it re-creates sample products, sizes or pages that were deleted |
 | `npm run db:studio` | Browse the database in Prisma Studio |
 | `npm run images:placeholders` | Regenerate the SVG placeholder product images in `public/images` |
 
@@ -58,6 +58,8 @@ npm run dev                      # http://localhost:3000
 - **Orders:** filter by status, search by order number / name / phone, open an order to see the address and notes, call or WhatsApp the customer, change the status and mark payment as received.
 - **Products:** create and edit products (model code, English/Arabic text, prices, image URLs, sizes and stock), hide/show and feature them.
 - **Categories** and **Shipping zones:** names, size guide type, delivery fee and estimated days per governorate.
+- **Site content:** announcement bar (on/off), home-page hero (texts, buttons, image), highlights row (up to 4, with icons), footer tagline, WhatsApp number, phone, email and social links, and the title/description used by search engines and link previews — all in English and Arabic. Each section saves separately and is live immediately.
+- **Pages:** information pages such as *Shipping & delivery*, *Exchange policy* and *About ARZU* (three are created by the seed). Published pages are served at `/pages/<slug>` (Arabic: `/ar/pages/<slug>`) and can be linked in the footer. Text format: a blank line starts a new paragraph, `## ` starts a heading, `- ` starts a bullet point.
 
 To make another user an admin, set their `role` to `ADMIN` (for example in `npm run db:studio`).
 
@@ -83,6 +85,7 @@ src/proxy.ts       language routing (/shop → English, /ar/shop → Arabic) and
 src/auth*.ts       Auth.js (email/password + optional Google), JWT sessions with roles
 src/actions/       Server Actions: checkout, cart validation, auth, tracking, admin CRUD
 src/lib/data/      database reads — catalog.ts is cached, admin/orders are always fresh
+src/lib/content/   editable site content: zod schemas, defaults, cached reads
 src/lib/i18n/      locale helpers and the English/Arabic dictionaries
 src/lib/payments/  payment providers (COD, Paymob, Fawry)
 src/app/[lang]/    storefront pages (root layout per language)
@@ -90,8 +93,8 @@ src/app/admin/     admin dashboard (separate root layout)
 src/components/    store/, admin/ and ui/ components
 ```
 
-- **Languages.** Every storefront route lives under `app/[lang]`. The proxy serves unprefixed URLs from `/en` (so English URLs stay clean) and redirects `/en/...` to the canonical unprefixed URL. Text lives in `src/lib/i18n/dictionaries/en.ts` and `ar.ts` — TypeScript makes sure both have the same keys. Products and categories store their own English and Arabic fields.
-- **Caching.** The app uses Next.js Cache Components. Catalogue reads (`src/lib/data/catalog.ts`) are cached with `"use cache"` and tagged; Server Actions call `updateTag` after orders and admin edits, so the storefront updates immediately. Anything that depends on the visitor (session, search filters, order pages) streams in behind `<Suspense>`. Because catalogue pages are prerendered, **`npm run build` needs the database to be reachable**.
+- **Languages.** Every storefront route lives under `app/[lang]`. The proxy serves unprefixed URLs from `/en` (so English URLs stay clean) and redirects `/en/...` to the canonical unprefixed URL. Interface text lives in `src/lib/i18n/dictionaries/en.ts` and `ar.ts` — TypeScript makes sure both have the same keys. Products, categories, pages and the editable site content store their own English and Arabic fields.
+- **Caching.** The app uses Next.js Cache Components. Catalogue and site-content reads (`src/lib/data/catalog.ts`, `src/lib/content/queries.ts`) are cached with `"use cache"` and tagged; Server Actions call `updateTag` after orders and admin edits, so the storefront updates immediately. Anything that depends on the visitor (session, search filters, order pages) streams in behind `<Suspense>`. Because catalogue pages are prerendered, **`npm run build` needs the database to be reachable**.
 - **Security.** Every admin page and admin action checks the session role on the server (the proxy check is only a fast first filter). Order pages are reached through an unguessable token, or the order number plus the customer's phone.
 
 ### Payments

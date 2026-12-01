@@ -188,3 +188,14 @@ export async function getAllShippingZones() {
     include: { _count: { select: { orders: true } } },
   });
 }
+
+export async function getAllPages() {
+  return db.page.findMany({
+    orderBy: [{ sortOrder: "asc" }, { titleEn: "asc" }],
+    select: { id: true, slug: true, titleEn: true, titleAr: true, isPublished: true, showInFooter: true, sortOrder: true, updatedAt: true },
+  });
+}
+
+export async function getPageById(id: string) {
+  return db.page.findUnique({ where: { id } });
+}

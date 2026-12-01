@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, Package, Tags, Truck } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, LayoutTemplate, Package, Tags, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -11,6 +11,8 @@ const links = [
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/categories", label: "Categories", icon: Tags },
   { href: "/admin/shipping", label: "Shipping zones", icon: Truck },
+  { href: "/admin/content", label: "Site content", icon: LayoutTemplate },
+  { href: "/admin/pages", label: "Pages", icon: FileText },
 ];
 
 /** The nav links; `pathname` is null while the current URL is not known yet (static shell). */

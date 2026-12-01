@@ -284,3 +284,82 @@ export const shippingZones: SeedZone[] = [
 export function productImagePaths(modelCode: string): string[] {
   return [1, 2, 3].map((n) => `/images/products/${modelCode}-${n}.svg`);
 }
+
+export type SeedPage = {
+  slug: string;
+  titleEn: string;
+  titleAr: string;
+  bodyEn: string;
+  bodyAr: string;
+  sortOrder: number;
+};
+
+/** Starter information pages — edit them any time under Admin → Pages. */
+export const pages: SeedPage[] = [
+  {
+    slug: "shipping-delivery",
+    titleEn: "Shipping & delivery",
+    titleAr: "الشحن والتوصيل",
+    sortOrder: 1,
+    bodyEn: `We deliver to all 27 governorates in Egypt.
+
+## Delivery times
+- Cairo & Giza: 1–2 working days
+- Alexandria and the Delta: 2–4 working days
+- Upper Egypt, Red Sea, Sinai and Matrouh: 4–8 working days
+
+## Delivery fees
+The fee depends on your governorate and is shown at checkout before you place your order.
+
+## Cash on delivery
+Pay in cash when your order arrives. We call you to confirm your order before it ships, so please keep your phone close.`,
+    bodyAr: `بنوصل لكل محافظات مصر الـ٢٧.
+
+## مدة التوصيل
+- القاهرة والجيزة: ١–٢ يوم عمل
+- الإسكندرية والدلتا: ٢–٤ أيام عمل
+- الصعيد والبحر الأحمر وسيناء ومطروح: ٤–٨ أيام عمل
+
+## مصاريف الشحن
+المصاريف بتختلف حسب المحافظة وبتظهر في صفحة إتمام الطلب قبل تأكيد الأوردر.
+
+## الدفع عند الاستلام
+ادفعي كاش لما الأوردر يوصلك. هنكلمك علشان نأكد الطلب قبل الشحن، فخلي موبايلك جنبك.`,
+  },
+  {
+    slug: "exchange-policy",
+    titleEn: "Exchange policy",
+    titleAr: "سياسة الاستبدال",
+    sortOrder: 2,
+    bodyEn: `Size not right? You can exchange any item within 14 days of delivery.
+
+## Conditions
+- Items must be unworn, unwashed and with their original tags
+- Exchanges are for a different size or model of equal value
+- Underwear and sale items marked "final sale" cannot be exchanged
+
+## How to exchange
+Send us your order number on WhatsApp and tell us which size you need. Our courier collects the item and delivers the new one; the delivery fee for the exchange is paid by the customer.`,
+    bodyAr: `المقاس مش مظبوط؟ تقدري تستبدلي أي قطعة خلال ١٤ يوم من الاستلام.
+
+## الشروط
+- القطعة تكون جديدة، متغسلتش ومتلبستش وبالتيكت الأصلي
+- الاستبدال بمقاس أو موديل تاني بنفس القيمة
+- الملابس الداخلية والقطع المكتوب عليها "بيع نهائي" مش بتتبدل
+
+## إزاي تستبدلي
+ابعتيلنا رقم الأوردر على واتساب وقوليلنا المقاس اللي محتاجاه. المندوب بياخد القطعة ويسلمك الجديدة، ومصاريف شحن الاستبدال على العميل.`,
+  },
+  {
+    slug: "about",
+    titleEn: "About ARZU",
+    titleAr: "عن أرزو",
+    sortOrder: 3,
+    bodyEn: `ARZU is an Egyptian brand making comfortable loungewear for real bodies and real homes.
+
+We design generous cuts in XL, 2XL and 3XL from soft fleece and breathable cotton, plus cosy pieces for children — so the whole family can feel at home.`,
+    bodyAr: `أرزو براند مصري بيعمل ملابس بيتي مريحة لكل الأجسام ولكل البيوت.
+
+بنصمم قصّات واسعة بمقاسات XL و2XL و3XL من فليس ناعم وقطن بيتنفس، وكمان قطع دافية للأطفال — علشان العيلة كلها تحس إنها في بيتها.`,
+  },
+];

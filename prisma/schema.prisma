@@ -186,6 +186,31 @@ model OrderItem {
   @@index([variantId])
 }
 
+// Editable storefront content, one row per section ("hero", "announcement", …).
+// `data` is validated by the zod schemas in src/lib/content/schema.ts.
+model SiteContent {
+  key       String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+// Information pages such as shipping, exchange policy, about us.
+model Page {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  titleEn      String
+  titleAr      String
+  bodyEn       String
+  bodyAr       String
+  isPublished  Boolean  @default(true)
+  showInFooter Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
 // Atomic counters (e.g. human-readable order numbers ARZ-10045)
 model Counter {
   id    String @id

@@ -214,8 +214,6 @@ const en = {
     help: "Help",
     contact: "Contact us",
     whatsapp: "WhatsApp",
-    shipping: "Shipping & delivery",
-    exchange: "Exchange policy",
     rights: "All rights reserved.",
   },
   validation: {

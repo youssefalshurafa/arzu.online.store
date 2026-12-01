@@ -2,7 +2,7 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { categories, productImagePaths, products, shippingZones } from "./seed-data";
+import { categories, pages, productImagePaths, products, shippingZones } from "./seed-data";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is not set");
@@ -22,7 +22,8 @@ async function seedCategories() {
   for (const category of categories) {
     const row = await db.category.upsert({
       where: { slug: category.slug },
-      update: { nameEn: category.nameEn, nameAr: category.nameAr, sizeGuide: category.sizeGuide, sortOrder: category.sortOrder },
+      // Add-only: never overwrite edits made in the admin.
+      update: {},
       create: category,
     });
     ids.set(category.slug, row.id);
@@ -53,7 +54,7 @@ async function seedProducts(categoryIds: Map<string, string>) {
 
     const row = await db.product.upsert({
       where: { modelCode: product.modelCode },
-      update: data,
+      update: {},
       create: { ...data, modelCode: product.modelCode, createdAt },
     });
 
@@ -61,8 +62,8 @@ async function seedProducts(categoryIds: Map<string, string>) {
       const sku = `ARZ-${product.modelCode}-${size}`;
       await db.productVariant.upsert({
         where: { sku },
-        // Existing stock is left alone on re-seed so real inventory is not overwritten.
-        update: { size, color: null },
+        // Existing variants (and their stock) are left alone on re-seed.
+        update: {},
         create: { productId: row.id, size, color: null, sku, stock },
       });
     }
@@ -74,7 +75,7 @@ async function seedShippingZones() {
   for (const [index, zone] of shippingZones.entries()) {
     await db.shippingZone.upsert({
       where: { governorateEn: zone.en },
-      update: { governorateAr: zone.ar, sortOrder: index },
+      update: {},
       create: {
         governorateEn: zone.en,
         governorateAr: zone.ar,
@@ -85,6 +86,13 @@ async function seedShippingZones() {
     });
   }
   console.log(`✓ ${shippingZones.length} shipping zones`);
+}
+
+async function seedPages() {
+  for (const page of pages) {
+    await db.page.upsert({ where: { slug: page.slug }, update: {}, create: page });
+  }
+  console.log(`✓ ${pages.length} information pages`);
 }
 
 async function seedAdmin() {
@@ -115,6 +123,7 @@ async function main() {
   const categoryIds = await seedCategories();
   await seedProducts(categoryIds);
   await seedShippingZones();
+  await seedPages();
   await seedAdmin();
   await seedCounter();
 }
