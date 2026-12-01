@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ARZU — online store
 
-## Getting Started
+E-commerce site for **ARZU**, an Egyptian apparel brand: comfortable loungewear, plus-size women's clothing (XL · 2XL · 3XL) and children's wear. English and Arabic (RTL), prices in EGP, delivery fees per governorate, cash on delivery, guest checkout and an admin dashboard.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Cache Components, Server Actions) · TypeScript · PostgreSQL + Prisma 7 · Auth.js v5 · Tailwind CSS v4 · Zustand (cart)
+
+---
+
+## Getting started
+
+Requirements: Node.js 20+ and a PostgreSQL database (a free [Neon](https://neon.tech) project or a local PostgreSQL).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install                      # also runs `prisma generate`
+cp .env.example .env             # then fill in the values (see below)
+npm run db:migrate               # creates the tables
+npm run db:seed                  # sample catalogue, 27 governorates, admin user
+npm run dev                      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment variables (`.env`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Connection used by the app. On Neon use the **pooled** string (host contains `-pooler`). |
+| `DIRECT_URL` | Connection used by Prisma migrations and the seed. On Neon: same host **without** `-pooler`. Locally: same as `DATABASE_URL`. |
+| `AUTH_SECRET` | Session encryption key — generate with `npx auth secret`. |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Optional. "Continue with Google" appears automatically when both are set. |
+| `NEXT_PUBLIC_SITE_URL` | Public URL of the store (used in metadata and payment return URLs). |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | WhatsApp number that receives orders, international format without `+` (e.g. `201001234567`). |
+| `LOW_STOCK_THRESHOLD` | Sizes at or below this stock show as low-stock alerts in the admin (default 5). |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | First admin account, created by `npm run db:seed`. |
+| `PAYMOB_*`, `FAWRY_*` | Optional online payments — see [Payments](#payments). |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> `.env` is git-ignored. Never put real credentials in `.env.example` — that file is committed.
 
-## Learn More
+### Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it does |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Develop, build for production, run the production build |
+| `npm run typecheck` / `lint` | TypeScript and ESLint checks |
+| `npm run db:migrate` | Create/apply migrations in development (`prisma migrate dev`) |
+| `npm run db:deploy` | Apply migrations in production (`prisma migrate deploy`) |
+| `npm run db:seed` | Insert/update sample data — safe to re-run (existing stock is not overwritten) |
+| `npm run db:studio` | Browse the database in Prisma Studio |
+| `npm run images:placeholders` | Regenerate the SVG placeholder product images in `public/images` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Using the store
 
-## Deploy on Vercel
+**Storefront** — English at `/`, Arabic at `/ar` (right-to-left). Customers can browse by category, filter by size and price, search by product name or the 5-digit model code, add sizes straight from product cards, and check out as guests. Checkout validates Egyptian mobile numbers (010 / 011 / 012 / 015, Arabic digits and `+20` accepted), updates the delivery fee as soon as a governorate is chosen, and ends on a confirmation page with the order number (e.g. `ARZ-10045`) and an **Order via WhatsApp** button. Customers can track an order at `/track` with the order number and phone, or create an account to see their order history.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Admin** — sign in at `/login` with the admin account, then open `/admin`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Overview:** revenue (excluding cancelled orders), pending orders, low-stock sizes with inline restocking, recent orders.
+- **Orders:** filter by status, search by order number / name / phone, open an order to see the address and notes, call or WhatsApp the customer, change the status and mark payment as received.
+- **Products:** create and edit products (model code, English/Arabic text, prices, image URLs, sizes and stock), hide/show and feature them.
+- **Categories** and **Shipping zones:** names, size guide type, delivery fee and estimated days per governorate.
+
+To make another user an admin, set their `role` to `ADMIN` (for example in `npm run db:studio`).
+
+### Stock rules
+
+- Stock is reserved **when the order is placed**, inside a database transaction that only succeeds if every size still has enough pieces — two customers can never buy the last piece twice.
+- Changing an order to **Cancelled** returns its items to stock; moving it out of Cancelled takes them again (refused if there isn't enough).
+- Marking a cash-on-delivery order **Delivered** also marks it paid.
+- Orders keep a snapshot of each item (title, model code, size, price, image), so editing or deleting a product never changes past orders.
+
+### Product images
+
+The sample products use generated SVG placeholders. In the product editor, paste image URLs (`https://…`) or paths under `public/`. Photos from `res.cloudinary.com`, `images.unsplash.com` and `i.imgur.com` are automatically resized and optimized; add your image host to `images.remotePatterns` in `next.config.ts` to optimize others (other hosts still display, unoptimized). Use 3:4 portrait photos for the best result.
+
+---
+
+## How it's built
+
+```
+prisma/            schema.prisma, migrations, seed.ts + seed-data.ts
+scripts/           placeholder image generator
+src/proxy.ts       language routing (/shop → English, /ar/shop → Arabic) and admin guard
+src/auth*.ts       Auth.js (email/password + optional Google), JWT sessions with roles
+src/actions/       Server Actions: checkout, cart validation, auth, tracking, admin CRUD
+src/lib/data/      database reads — catalog.ts is cached, admin/orders are always fresh
+src/lib/i18n/      locale helpers and the English/Arabic dictionaries
+src/lib/payments/  payment providers (COD, Paymob, Fawry)
+src/app/[lang]/    storefront pages (root layout per language)
+src/app/admin/     admin dashboard (separate root layout)
+src/components/    store/, admin/ and ui/ components
+```
+
+- **Languages.** Every storefront route lives under `app/[lang]`. The proxy serves unprefixed URLs from `/en` (so English URLs stay clean) and redirects `/en/...` to the canonical unprefixed URL. Text lives in `src/lib/i18n/dictionaries/en.ts` and `ar.ts` — TypeScript makes sure both have the same keys. Products and categories store their own English and Arabic fields.
+- **Caching.** The app uses Next.js Cache Components. Catalogue reads (`src/lib/data/catalog.ts`) are cached with `"use cache"` and tagged; Server Actions call `updateTag` after orders and admin edits, so the storefront updates immediately. Anything that depends on the visitor (session, search filters, order pages) streams in behind `<Suspense>`. Because catalogue pages are prerendered, **`npm run build` needs the database to be reachable**.
+- **Security.** Every admin page and admin action checks the session role on the server (the proxy check is only a fast first filter). Order pages are reached through an unguessable token, or the order number plus the customer's phone.
+
+### Payments
+
+Cash on delivery is the active payment method. `src/lib/payments/index.ts` defines a small provider interface with **Paymob** and **Fawry** implementations; each one stays hidden ("coming soon" at checkout) until its credentials are set (`PAYMOB_API_KEY`, `PAYMOB_INTEGRATION_ID`, `PAYMOB_IFRAME_ID` or `FAWRY_MERCHANT_CODE`, `FAWRY_SECURITY_KEY`, `FAWRY_BASE_URL`). When enabled, the customer is sent to the provider's hosted payment page after placing the order. These integrations have **not been tested against the providers' sandboxes**, and payment confirmation is manual (an admin uses *Mark as paid*; there is no webhook yet) — test both with sandbox credentials before enabling them.
+
+---
+
+## Deployment
+
+1. Create the production database and set all environment variables on your host (Vercel, a VPS, …). Set `NEXT_PUBLIC_SITE_URL` to the real domain and a strong `AUTH_SECRET`.
+2. Run `npm run db:deploy` (and `npm run db:seed` once for the shipping zones and admin user, or add zones in the admin).
+3. `npm run build && npm start` (or let your host build). The build must be able to reach the database.
+4. Use a strong `SEED_ADMIN_PASSWORD` before seeding production. Re-running the seed never changes an existing admin's password, and there is no password-change screen yet.
+
+When self-hosting on several instances, set `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` to the same value on all of them.

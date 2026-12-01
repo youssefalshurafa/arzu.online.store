@@ -1,0 +1,128 @@
+import "dotenv/config";
+import bcrypt from "bcryptjs";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { categories, productImagePaths, products, shippingZones } from "./seed-data";
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error("DATABASE_URL is not set");
+
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+
+function slugify(input: string) {
+  return input
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+async function seedCategories() {
+  const ids = new Map<string, string>();
+  for (const category of categories) {
+    const row = await db.category.upsert({
+      where: { slug: category.slug },
+      update: { nameEn: category.nameEn, nameAr: category.nameAr, sizeGuide: category.sizeGuide, sortOrder: category.sortOrder },
+      create: category,
+    });
+    ids.set(category.slug, row.id);
+  }
+  console.log(`✓ ${categories.length} categories`);
+  return ids;
+}
+
+async function seedProducts(categoryIds: Map<string, string>) {
+  for (const product of products) {
+    const categoryId = categoryIds.get(product.category);
+    if (!categoryId) throw new Error(`Unknown category ${product.category}`);
+
+    const createdAt = new Date(Date.now() - product.ageDays * 24 * 60 * 60 * 1000);
+    const data = {
+      titleEn: product.titleEn,
+      titleAr: product.titleAr,
+      slug: slugify(`${product.titleEn}-${product.modelCode}`),
+      descriptionEn: product.descriptionEn,
+      descriptionAr: product.descriptionAr,
+      price: product.price,
+      compareAtPrice: product.compareAtPrice ?? null,
+      images: productImagePaths(product.modelCode),
+      isFeatured: product.isFeatured ?? false,
+      isActive: true,
+      categoryId,
+    };
+
+    const row = await db.product.upsert({
+      where: { modelCode: product.modelCode },
+      update: data,
+      create: { ...data, modelCode: product.modelCode, createdAt },
+    });
+
+    for (const [size, stock] of Object.entries(product.stock)) {
+      const sku = `ARZ-${product.modelCode}-${size}`;
+      await db.productVariant.upsert({
+        where: { sku },
+        // Existing stock is left alone on re-seed so real inventory is not overwritten.
+        update: { size, color: null },
+        create: { productId: row.id, size, color: null, sku, stock },
+      });
+    }
+  }
+  console.log(`✓ ${products.length} products with variants`);
+}
+
+async function seedShippingZones() {
+  for (const [index, zone] of shippingZones.entries()) {
+    await db.shippingZone.upsert({
+      where: { governorateEn: zone.en },
+      update: { governorateAr: zone.ar, sortOrder: index },
+      create: {
+        governorateEn: zone.en,
+        governorateAr: zone.ar,
+        shippingFee: zone.fee,
+        estimatedDays: zone.days,
+        sortOrder: index,
+      },
+    });
+  }
+  console.log(`✓ ${shippingZones.length} shipping zones`);
+}
+
+async function seedAdmin() {
+  const email = (process.env.SEED_ADMIN_EMAIL ?? "").toLowerCase().trim();
+  const password = process.env.SEED_ADMIN_PASSWORD ?? "";
+  if (!email || password.length < 8) {
+    console.warn("! SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD (8+ chars) not set — skipping admin user");
+    return;
+  }
+  if (password === "change-me-to-a-strong-password") {
+    console.warn("! SEED_ADMIN_PASSWORD is still the example value — change it before going live");
+  }
+  await db.user.upsert({
+    where: { email },
+    update: { role: "ADMIN" },
+    create: { email, name: "ARZU Admin", role: "ADMIN", passwordHash: await bcrypt.hash(password, 12) },
+  });
+  console.log(`✓ admin user ${email}`);
+}
+
+async function seedCounter() {
+  // The next order placed becomes ARZ-10045.
+  await db.counter.upsert({ where: { id: "order" }, update: {}, create: { id: "order", value: 10044 } });
+  console.log("✓ order number counter");
+}
+
+async function main() {
+  const categoryIds = await seedCategories();
+  await seedProducts(categoryIds);
+  await seedShippingZones();
+  await seedAdmin();
+  await seedCounter();
+}
+
+main()
+  .then(() => db.$disconnect())
+  .catch(async (error) => {
+    console.error(error);
+    await db.$disconnect();
+    process.exit(1);
+  });

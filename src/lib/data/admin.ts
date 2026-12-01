@@ -1,0 +1,190 @@
+import "server-only";
+import { connection } from "next/server";
+import { db } from "@/lib/db";
+import { ADMIN_PAGE_SIZE, LOW_STOCK_THRESHOLD, sortSizes } from "@/lib/constants";
+import type { Prisma } from "@/generated/prisma/client";
+import type { OrderStatus } from "@/generated/prisma/enums";
+
+// Admin data is always read fresh (no "use cache"); pages render it inside <Suspense>.
+
+export async function getDashboardStats() {
+  // Uses the current date, so it must run per request.
+  await connection();
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const [revenue, monthRevenue, delivered, statusCounts, lowStock, recentOrders, productCount] = await Promise.all([
+    db.order.aggregate({ where: { status: { not: "CANCELLED" } }, _sum: { total: true }, _count: true }),
+    db.order.aggregate({ where: { status: { not: "CANCELLED" }, createdAt: { gte: startOfMonth } }, _sum: { total: true } }),
+    db.order.aggregate({ where: { status: "DELIVERED" }, _sum: { total: true } }),
+    db.order.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.productVariant.findMany({
+      where: { stock: { lte: LOW_STOCK_THRESHOLD } },
+      orderBy: [{ stock: "asc" }],
+      take: 12,
+      select: {
+        id: true,
+        size: true,
+        color: true,
+        stock: true,
+        sku: true,
+        product: { select: { id: true, modelCode: true, titleEn: true, isActive: true } },
+      },
+    }),
+    db.order.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: { id: true, orderNumber: true, customerName: true, governorate: true, total: true, status: true, createdAt: true },
+    }),
+    db.product.count({ where: { isActive: true } }),
+  ]);
+
+  const counts = Object.fromEntries(statusCounts.map((row) => [row.status, row._count._all])) as Partial<
+    Record<OrderStatus, number>
+  >;
+  const lowStockCount = await db.productVariant.count({ where: { stock: { lte: LOW_STOCK_THRESHOLD } } });
+
+  return {
+    totalRevenue: revenue._sum.total ?? 0,
+    orderCount: revenue._count,
+    monthRevenue: monthRevenue._sum.total ?? 0,
+    deliveredRevenue: delivered._sum.total ?? 0,
+    statusCounts: counts,
+    lowStock,
+    lowStockCount,
+    recentOrders,
+    productCount,
+  };
+}
+
+export type AdminProductFilter = { q?: string; status?: "active" | "inactive" | "low"; page?: number };
+
+export async function getAdminProducts(filter: AdminProductFilter) {
+  const page = Math.max(1, filter.page ?? 1);
+  const where: Prisma.ProductWhereInput = {};
+  if (filter.q) {
+    where.OR = [
+      { modelCode: { startsWith: filter.q.replace(/^#/, "") } },
+      { titleEn: { contains: filter.q, mode: "insensitive" } },
+      { titleAr: { contains: filter.q, mode: "insensitive" } },
+    ];
+  }
+  if (filter.status === "active") where.isActive = true;
+  if (filter.status === "inactive") where.isActive = false;
+  if (filter.status === "low") where.variants = { some: { stock: { lte: LOW_STOCK_THRESHOLD } } };
+
+  const [total, products] = await Promise.all([
+    db.product.count({ where }),
+    db.product.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      skip: (page - 1) * ADMIN_PAGE_SIZE,
+      take: ADMIN_PAGE_SIZE,
+      select: {
+        id: true,
+        modelCode: true,
+        titleEn: true,
+        slug: true,
+        price: true,
+        compareAtPrice: true,
+        images: true,
+        isActive: true,
+        isFeatured: true,
+        category: { select: { nameEn: true } },
+        variants: { select: { id: true, size: true, color: true, stock: true } },
+      },
+    }),
+  ]);
+
+  return {
+    products: products.map((p) => ({ ...p, variants: sortSizes(p.variants) })),
+    total,
+    page,
+    pageCount: Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE)),
+  };
+}
+
+export async function getAdminProduct(id: string) {
+  const product = await db.product.findUnique({
+    where: { id },
+    include: { variants: true, _count: { select: { orderItems: true } } },
+  });
+  if (!product) return null;
+  return { ...product, variants: sortSizes(product.variants) };
+}
+
+export async function getAllCategories() {
+  return db.category.findMany({
+    orderBy: [{ sortOrder: "asc" }, { nameEn: "asc" }],
+    include: { _count: { select: { products: true } } },
+  });
+}
+
+export type AdminOrderFilter = { status?: OrderStatus; q?: string; page?: number };
+
+export async function getAdminOrders(filter: AdminOrderFilter) {
+  const page = Math.max(1, filter.page ?? 1);
+  const where: Prisma.OrderWhereInput = {};
+  if (filter.status) where.status = filter.status;
+  if (filter.q) {
+    const q = filter.q.trim();
+    const digits = q.replace(/\D/g, "");
+    where.OR = [
+      { orderNumber: { contains: q, mode: "insensitive" } },
+      { customerName: { contains: q, mode: "insensitive" } },
+      ...(digits.length >= 4 ? [{ customerPhone: { contains: digits } }, { orderNumber: { endsWith: digits } }] : []),
+    ];
+  }
+
+  const [total, orders, statusCounts] = await Promise.all([
+    db.order.count({ where }),
+    db.order.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * ADMIN_PAGE_SIZE,
+      take: ADMIN_PAGE_SIZE,
+      select: {
+        id: true,
+        orderNumber: true,
+        customerName: true,
+        customerPhone: true,
+        governorate: true,
+        city: true,
+        total: true,
+        status: true,
+        paymentMethod: true,
+        paymentStatus: true,
+        createdAt: true,
+        _count: { select: { items: true } },
+      },
+    }),
+    db.order.groupBy({ by: ["status"], _count: { _all: true } }),
+  ]);
+
+  return {
+    orders,
+    total,
+    page,
+    pageCount: Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE)),
+    statusCounts: Object.fromEntries(statusCounts.map((r) => [r.status, r._count._all])) as Partial<Record<OrderStatus, number>>,
+  };
+}
+
+export async function getAdminOrder(id: string) {
+  return db.order.findUnique({
+    where: { id },
+    include: {
+      items: { include: { variant: { select: { stock: true } } } },
+      user: { select: { name: true, email: true } },
+      shippingZone: { select: { governorateEn: true, governorateAr: true, estimatedDays: true } },
+    },
+  });
+}
+
+export async function getAllShippingZones() {
+  return db.shippingZone.findMany({
+    orderBy: [{ sortOrder: "asc" }, { governorateEn: "asc" }],
+    include: { _count: { select: { orders: true } } },
+  });
+}
