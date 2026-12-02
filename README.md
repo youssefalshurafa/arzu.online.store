@@ -44,6 +44,7 @@ npm run dev                      # http://localhost:3000
 | `npm run db:deploy` | Apply migrations in production (`prisma migrate deploy`) |
 | `npm run db:seed` | Add sample data that is missing (categories, products, governorates, pages, admin). Safe to re-run: it never overwrites anything edited in the admin, but it re-creates sample products, sizes or pages that were deleted |
 | `npm run db:studio` | Browse the database in Prisma Studio |
+| `npm run admin:password` | Set or reset the admin password from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `.env` (creates the admin if missing) |
 
 ---
 
@@ -106,6 +107,6 @@ Cash on delivery is the active payment method. `src/lib/payments/index.ts` defin
 1. Create the production database and set all environment variables on your host (Vercel, a VPS, …). Set `NEXT_PUBLIC_SITE_URL` to the real domain and a strong `AUTH_SECRET`.
 2. Run `npm run db:deploy` (and `npm run db:seed` once for the shipping zones and admin user, or add zones in the admin).
 3. `npm run build && npm start` (or let your host build). The build must be able to reach the database.
-4. Use a strong `SEED_ADMIN_PASSWORD` before seeding production. Re-running the seed never changes an existing admin's password, and there is no password-change screen yet.
+4. Use a strong `SEED_ADMIN_PASSWORD`. Re-running the seed never changes an existing admin's password; to change it, edit `.env` and run `npm run admin:password`.
 
 When self-hosting on several instances, set `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` to the same value on all of them.
