@@ -277,7 +277,11 @@ export async function getShippingZones(): Promise<ShippingZoneOption[]> {
   "use cache";
   cacheLife("days");
   cacheTag(TAGS.shippingZones);
+  return loadShippingZones();
+}
 
+/** Uncached read of the active governorates (checkout refreshes with this on every visit). */
+export async function loadShippingZones(): Promise<ShippingZoneOption[]> {
   return db.shippingZone.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { governorateEn: "asc" }],

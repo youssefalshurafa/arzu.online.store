@@ -7,6 +7,7 @@ import { CartDrawer } from "@/components/store/cart-drawer";
 import { DictionaryProvider } from "@/components/providers/dictionary-provider";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getSiteContent } from "@/lib/content/queries";
+import { getShippingSettings } from "@/lib/data/settings";
 import { dirFor, locales } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
 
 export default async function StoreRootLayout({ children }: LayoutProps<"/[lang]">) {
   const locale = await getLocale();
-  const dict = await getDictionary(locale);
+  const [dict, shipping] = await Promise.all([getDictionary(locale), getShippingSettings()]);
 
   return (
     <html
@@ -47,7 +48,7 @@ export default async function StoreRootLayout({ children }: LayoutProps<"/[lang]
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
-          <CartDrawer />
+          <CartDrawer shipping={shipping} />
         </DictionaryProvider>
       </body>
     </html>

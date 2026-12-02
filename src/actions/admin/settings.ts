@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { assertAdmin } from "@/lib/auth-guard";
 import { TAGS } from "@/lib/data/tags";
 import { categorySchema, shippingZoneSchema } from "@/lib/validation";
+import { SHIPPING_SETTINGS_KEY, shippingSettingsSchema } from "@/lib/shipping-settings";
 import { slugify } from "@/lib/utils";
 import { Prisma } from "@/generated/prisma/client";
 
@@ -24,6 +25,26 @@ export async function updateShippingZone(_prev: SimpleFormState, formData: FormD
 
   const { id, ...data } = parsed.data;
   await db.shippingZone.update({ where: { id }, data });
+  updateTag(TAGS.shippingZones);
+  refresh();
+  return { savedAt: Date.now() };
+}
+
+/** Fixed rate for all governorates, or each governorate's own fee. */
+export async function saveShippingSettings(_prev: SimpleFormState, formData: FormData): Promise<SimpleFormState> {
+  await assertAdmin();
+  const parsed = shippingSettingsSchema.safeParse({
+    mode: formData.get("mode"),
+    flatFee: formData.get("flatFee") || 0,
+  });
+  if (!parsed.success) return { error: "Choose a shipping rate and enter a fixed fee between 0 and 10,000 EGP." };
+
+  const data = parsed.data as Prisma.InputJsonValue;
+  await db.siteContent.upsert({
+    where: { key: SHIPPING_SETTINGS_KEY },
+    create: { key: SHIPPING_SETTINGS_KEY, data },
+    update: { data },
+  });
   updateTag(TAGS.shippingZones);
   refresh();
   return { savedAt: Date.now() };

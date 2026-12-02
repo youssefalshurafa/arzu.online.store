@@ -250,7 +250,7 @@ export function HighlightsForm({ initial }: { initial: SiteContent["highlights"]
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="flex items-center gap-2 text-sm">
               Icon
-              <Select value={item.icon} onChange={(e) => update(index, { icon: e.target.value as HighlightIcon })} className="h-10 w-40 py-0">
+              <Select value={item.icon} onChange={(e) => update(index, { icon: e.target.value as HighlightIcon })} className="h-10 w-40 max-w-40 py-0">
                 {HIGHLIGHT_ICONS.map((icon) => (
                   <option key={icon} value={icon}>
                     {ICON_LABELS[icon]}

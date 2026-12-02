@@ -7,12 +7,13 @@ import { useDictionary } from "@/components/providers/dictionary-provider";
 import { cartCount, cartSubtotal, useCart } from "@/lib/cart/store";
 import { formatEGP } from "@/lib/format";
 import { localePath } from "@/lib/i18n/config";
-import { plural } from "@/lib/i18n/interpolate";
+import { plural, t } from "@/lib/i18n/interpolate";
+import type { ShippingSettings } from "@/lib/shipping-settings";
 import { MAX_QTY_PER_LINE } from "@/lib/constants";
 import { buttonClasses } from "@/components/ui/button";
 import { ProductImage } from "./product-image";
 
-export function CartDrawer() {
+export function CartDrawer({ shipping }: { shipping: ShippingSettings }) {
   const { dict, locale } = useDictionary();
   const { items, isOpen, hasHydrated, close, setQuantity, removeItem } = useCart();
 
@@ -128,7 +129,13 @@ export function CartDrawer() {
                 <span>{dict.cart.subtotal}</span>
                 <span className="font-semibold">{formatEGP(cartSubtotal(lines), locale)}</span>
               </div>
-              <p className="text-xs text-muted">{dict.cart.shippingNote}</p>
+              <p className="text-xs text-muted">
+                {shipping.mode === "flat"
+                  ? shipping.flatFee === 0
+                    ? dict.cart.freeShippingNote
+                    : t(dict.cart.flatShippingNote, { fee: formatEGP(shipping.flatFee, locale) })
+                  : dict.cart.shippingNote}
+              </p>
               <Link
                 href={localePath(locale, "/checkout")}
                 onClick={close}

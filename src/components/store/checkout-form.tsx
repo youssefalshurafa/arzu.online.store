@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, CreditCard, LoaderCircle, ShieldCheck, TriangleExclamationPoint } from "lucide-react";
 import { placeOrder, type CheckoutState } from "@/actions/checkout";
-import { validateCart } from "@/actions/cart";
+import { getCheckoutShipping, validateCart } from "@/actions/cart";
 import { useDictionary } from "@/components/providers/dictionary-provider";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -17,23 +17,39 @@ import { localePath } from "@/lib/i18n/config";
 import { t } from "@/lib/i18n/interpolate";
 import { cn } from "@/lib/utils";
 import type { ShippingZoneOption } from "@/lib/data/catalog";
+import type { ShippingSettings } from "@/lib/shipping-settings";
 import type { PaymentMethod } from "@/generated/prisma/enums";
 
 type CheckoutFormProps = {
   zones: ShippingZoneOption[];
   payments: { method: PaymentMethod; enabled: boolean }[];
+  shipping: ShippingSettings;
 };
 
 const initialState: CheckoutState = { status: "idle" };
 
 const PAYMENT_LABELS: Record<PaymentMethod, string> = { COD: "", PAYMOB: "Paymob · Card / Wallet", FAWRY: "Fawry" };
 
-export function CheckoutForm({ zones, payments }: CheckoutFormProps) {
+export function CheckoutForm({ zones: initialZones, payments, shipping: initialShipping }: CheckoutFormProps) {
   const { dict, locale } = useDictionary();
   const router = useRouter();
   const { items, hasHydrated, reconcile, clear } = useCart();
   const [state, formAction, pending] = useActionState(placeOrder, initialState);
   const [notice, setNotice] = useState<string | null>(null);
+  const [{ zones, shipping }, setShippingData] = useState({ zones: initialZones, shipping: initialShipping });
+
+  // The browser may show a checkout page rendered minutes ago (and this route stays mounted
+  // when hidden), so fetch the current shipping rate and governorates every time it is shown.
+  useEffect(() => {
+    let active = true;
+    getCheckoutShipping().then(
+      (fresh) => active && setShippingData(fresh),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
   const [values, setValues] = useState({
     customerName: "",
     customerPhone: "",
@@ -78,7 +94,10 @@ export function CheckoutForm({ zones, payments }: CheckoutFormProps) {
 
   const zone = zones.find((z) => z.id === values.shippingZoneId);
   const subtotal = cartSubtotal(items);
-  const shippingFee = zone?.shippingFee ?? 0;
+  // Fixed rate: same fee everywhere (known before choosing a governorate).
+  const flatRate = shipping.mode === "flat";
+  const shippingFee = flatRate ? shipping.flatFee : (zone?.shippingFee ?? 0);
+  const feeKnown = flatRate || Boolean(zone);
   const total = subtotal + shippingFee;
   const fieldErrors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
@@ -183,7 +202,8 @@ export function CheckoutForm({ zones, payments }: CheckoutFormProps) {
                 <option value="">{dict.checkout.selectGovernorate}</option>
                 {zones.map((z) => (
                   <option key={z.id} value={z.id}>
-                    {locale === "ar" ? z.governorateAr : z.governorateEn} — {formatEGP(z.shippingFee, locale)}
+                    {locale === "ar" ? z.governorateAr : z.governorateEn}
+                    {flatRate ? "" : ` — ${formatEGP(z.shippingFee, locale)}`}
                   </option>
                 ))}
               </Select>
@@ -295,7 +315,17 @@ export function CheckoutForm({ zones, payments }: CheckoutFormProps) {
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">{dict.checkout.shippingFee}</dt>
-              <dd>{zone ? formatEGP(shippingFee, locale) : <span className="text-muted">{dict.checkout.selectToCalculate}</span>}</dd>
+              <dd>
+                {feeKnown ? (
+                  shippingFee === 0 ? (
+                    dict.checkout.free
+                  ) : (
+                    formatEGP(shippingFee, locale)
+                  )
+                ) : (
+                  <span className="text-muted">{dict.checkout.selectToCalculate}</span>
+                )}
+              </dd>
             </div>
             <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
               <dt>{dict.checkout.total}</dt>

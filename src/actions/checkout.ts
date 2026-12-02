@@ -9,6 +9,8 @@ import { loadDictionary } from "@/lib/i18n/dictionaries";
 import { t } from "@/lib/i18n/interpolate";
 import { checkoutSchema } from "@/lib/validation";
 import { getPaymentProvider } from "@/lib/payments";
+import { loadShippingSettings } from "@/lib/data/settings";
+import { shippingFeeFor } from "@/lib/shipping-settings";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 export type CheckoutFieldErrors = Partial<
@@ -85,7 +87,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   }
   const variantIds = [...quantities.keys()].sort();
 
-  const session = await auth();
+  const [session, shippingSettings] = await Promise.all([auth(), loadShippingSettings()]);
   const userId = session?.user?.id ?? null;
 
   let order: { id: string; orderNumber: string; accessToken: string; total: number };
@@ -95,6 +97,8 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     const result = await db.$transaction(async (tx) => {
       const zone = await tx.shippingZone.findFirst({ where: { id: input.shippingZoneId, isActive: true } });
       if (!zone) throw new CheckoutError(dict.checkout.errors.zone);
+      // Fixed rate for everywhere, or this governorate's own fee (Admin → Shipping zones).
+      const shippingFee = shippingFeeFor(shippingSettings, zone.shippingFee);
 
       const variants = await tx.productVariant.findMany({
         where: { id: { in: variantIds } },
@@ -166,8 +170,8 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
           streetAddress: input.streetAddress,
           notes: input.notes ?? null,
           subtotal,
-          shippingFee: zone.shippingFee,
-          total: subtotal + zone.shippingFee,
+          shippingFee,
+          total: subtotal + shippingFee,
           paymentMethod: input.paymentMethod,
           locale,
           items: { create: orderItems },

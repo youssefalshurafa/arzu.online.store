@@ -211,7 +211,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                           aria-label="Size"
                           value={row.size}
                           onChange={(e) => updateVariant(row.key, { size: e.target.value.toUpperCase() })}
-                          className="w-20 uppercase"
+                          className="w-20 max-w-20 uppercase"
                           required
                         />
                       </td>
@@ -234,7 +234,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                           min={0}
                           value={row.stock}
                           onChange={(e) => updateVariant(row.key, { stock: Math.max(0, Number(e.target.value) || 0) })}
-                          className={cn("w-24", row.stock === 0 && "text-danger")}
+                          className={cn("w-24 max-w-24", row.stock === 0 && "text-danger")}
                         />
                       </td>
                       <td className="py-1 text-end">

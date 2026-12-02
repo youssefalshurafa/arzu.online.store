@@ -4,6 +4,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { MAX_QTY_PER_LINE } from "@/lib/constants";
 import { cartLineSchema } from "@/lib/validation";
+import { loadShippingZones, type ShippingZoneOption } from "@/lib/data/catalog";
+import { loadShippingSettings } from "@/lib/data/settings";
+import type { ShippingSettings } from "@/lib/shipping-settings";
 
 export type ValidatedCartLine = {
   variantId: string;
@@ -54,4 +57,13 @@ export async function validateCart(input: { variantId: string; quantity: number;
   }
 
   return { lines, removedVariantIds, changed };
+}
+
+/**
+ * Current shipping rate and governorates, read fresh. The checkout page calls this
+ * each time it is shown, because the browser may reuse a page rendered minutes ago.
+ */
+export async function getCheckoutShipping(): Promise<{ shipping: ShippingSettings; zones: ShippingZoneOption[] }> {
+  const [shipping, zones] = await Promise.all([loadShippingSettings(), loadShippingZones()]);
+  return { shipping, zones };
 }

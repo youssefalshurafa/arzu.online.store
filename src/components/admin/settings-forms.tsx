@@ -1,9 +1,10 @@
 "use client";
 
 import { submitWithoutReset } from "@/lib/submit-without-reset";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { Check, Trash } from "lucide-react";
-import { deleteCategory, saveCategory, updateShippingZone, type SimpleFormState } from "@/actions/admin/settings";
+import { deleteCategory, saveCategory, saveShippingSettings, updateShippingZone, type SimpleFormState } from "@/actions/admin/settings";
+import type { ShippingSettings } from "@/lib/shipping-settings";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,7 @@ type Zone = {
   orderCount: number;
 };
 
-export function ShippingZoneRow({ zone }: { zone: Zone }) {
+export function ShippingZoneRow({ zone, feeInactive = false }: { zone: Zone; feeInactive?: boolean }) {
   const [state, action, pending] = useActionState(updateShippingZone, empty);
   const [values, setValues] = useState({ fee: String(zone.shippingFee), days: zone.estimatedDays, active: zone.isActive });
   const dirty = values.fee !== String(zone.shippingFee) || values.days !== zone.estimatedDays || values.active !== zone.isActive;
@@ -51,7 +52,8 @@ export function ShippingZoneRow({ zone }: { zone: Zone }) {
               min={0}
               value={values.fee}
               onChange={(e) => setValues((v) => ({ ...v, fee: e.target.value }))}
-              className="h-9 w-24"
+              className={cn("h-9 w-24 max-w-24", feeInactive && "opacity-50")}
+              title={feeInactive ? "Not used while the fixed shipping rate is on" : undefined}
               aria-label={`Shipping fee for ${zone.governorateEn}`}
             />
           </label>
@@ -61,7 +63,7 @@ export function ShippingZoneRow({ zone }: { zone: Zone }) {
               name="estimatedDays"
               value={values.days}
               onChange={(e) => setValues((v) => ({ ...v, days: e.target.value }))}
-              className="h-9 w-20"
+              className="h-9 w-20 max-w-20"
               aria-label={`Estimated days for ${zone.governorateEn}`}
             />
           </label>
@@ -166,5 +168,73 @@ export function CategoryForm({ category, productCount = 0 }: { category?: Catego
         </div>
       )}
     </div>
+  );
+}
+
+/** Choose between one fixed fee for all of Egypt and each governorate's own fee. */
+export function ShippingRateForm({ initial }: { initial: ShippingSettings }) {
+  const [state, action, pending] = useActionState(saveShippingSettings, empty);
+  const [mode, setMode] = useState(initial.mode);
+  const [fee, setFee] = useState(String(initial.flatFee));
+  const [saved, setSaved] = useState(initial);
+  const [lastSaved, setLastSaved] = useState<number | undefined>(undefined);
+  if (state.savedAt && state.savedAt !== lastSaved) {
+    setLastSaved(state.savedAt);
+    setSaved({ mode, flatFee: Number(fee) || 0 });
+  }
+  const dirty = mode !== saved.mode || (Number(fee) || 0) !== saved.flatFee;
+
+  const option = (value: ShippingSettings["mode"], title: string, text: string, extra?: ReactNode) => (
+    <label
+      className={cn(
+        "flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors",
+        mode === value ? "border-ink bg-canvas" : "border-line hover:border-ink/40",
+      )}
+    >
+      <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} className="mt-1 accent-ink" />
+      <span className="flex-1 space-y-1">
+        <span className="block text-sm font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
+        {extra}
+      </span>
+    </label>
+  );
+
+  return (
+    <form onSubmit={submitWithoutReset(action)} className="space-y-4 rounded-2xl border border-line bg-surface p-5">
+      <div>
+        <h2 className="font-semibold">Shipping rate</h2>
+        <p className="mt-0.5 text-sm text-muted">How the delivery fee is calculated at checkout. Customers always choose their governorate for the address.</p>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {option(
+          "flat",
+          "Fixed rate",
+          "One delivery fee for every governorate.",
+          <span className="flex items-center gap-2 pt-2 text-sm">
+            EGP
+            <Input
+              name="flatFee"
+              type="number"
+              min={0}
+              max={10000}
+              value={fee}
+              onChange={(e) => setFee(e.target.value)}
+              onFocus={() => setMode("flat")}
+              className="h-9 w-28 max-w-28"
+              aria-label="Fixed shipping fee"
+            />
+            <span className="text-xs text-muted">0 = free shipping</span>
+          </span>,
+        )}
+        {option("zone", "By location", "Each governorate has its own fee, set in the table below.")}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Saved state={state} pending={pending} />
+        <Button type="submit" size="sm" variant={dirty ? "primary" : "outline"} loading={pending} disabled={!dirty && !pending}>
+          Save shipping rate
+        </Button>
+      </div>
+    </form>
   );
 }
