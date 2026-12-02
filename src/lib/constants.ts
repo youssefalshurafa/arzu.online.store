@@ -6,8 +6,9 @@ export const SIZE_ORDER = [
   "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL",
 ] as const;
 
-export const WOMEN_SIZES = ["XL", "2XL", "3XL", "4XL"] as const;
-export const KIDS_SIZES = ["2Y", "4Y", "6Y", "8Y", "10Y", "12Y"] as const;
+/** Size presets for the admin product editor. */
+export const REGULAR_SIZES = ["S", "M", "L"] as const;
+export const PLUS_SIZES = ["XL", "2XL", "3XL"] as const;
 
 export function sortSizes<T extends { size: string }>(items: T[]): T[] {
   const rank = (size: string) => {
@@ -36,24 +37,20 @@ export const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
   CANCELLED: "bg-stone-100 text-stone-600 ring-stone-300",
 };
 
-/** Garment measurements in centimetres, used by the size-guide modal. */
-export type SizeChartRow = { size: string; bust: string; waist: string; hips: string; length: string };
+/** Garment measurements in centimetres (from the ARZU size chart), used by the size-guide modal. */
+export type SizeChartRow = { size: string; chest: number; topLength: number; pantsLength: number };
 
 export const SIZE_CHARTS: Record<SizeGuide, SizeChartRow[]> = {
   WOMEN_PLUS: [
-    { size: "XL", bust: "112–118", waist: "96–102", hips: "120–126", length: "72" },
-    { size: "2XL", bust: "118–126", waist: "102–110", hips: "126–134", length: "74" },
-    { size: "3XL", bust: "126–134", waist: "110–118", hips: "134–142", length: "76" },
-    { size: "4XL", bust: "134–142", waist: "118–126", hips: "142–150", length: "78" },
+    { size: "S", chest: 53, topLength: 62, pantsLength: 94 },
+    { size: "M", chest: 53, topLength: 62, pantsLength: 94 },
+    { size: "L", chest: 55, topLength: 64, pantsLength: 96 },
+    { size: "XL", chest: 60, topLength: 70, pantsLength: 101 },
+    { size: "2XL", chest: 60, topLength: 70, pantsLength: 101 },
+    { size: "3XL", chest: 64, topLength: 70, pantsLength: 101 },
   ],
-  KIDS: [
-    { size: "2Y", bust: "52–54", waist: "50–52", hips: "54–56", length: "38" },
-    { size: "4Y", bust: "55–57", waist: "52–54", hips: "58–60", length: "42" },
-    { size: "6Y", bust: "59–62", waist: "54–56", hips: "62–65", length: "47" },
-    { size: "8Y", bust: "63–66", waist: "56–58", hips: "66–70", length: "52" },
-    { size: "10Y", bust: "67–71", waist: "58–61", hips: "71–75", length: "57" },
-    { size: "12Y", bust: "72–76", waist: "61–64", hips: "76–80", length: "62" },
-  ],
+  // No children's size chart yet; the size-guide link is hidden while this is empty.
+  KIDS: [],
 };
 
 export const PAGE_SIZE = 12;

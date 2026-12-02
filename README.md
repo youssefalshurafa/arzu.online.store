@@ -14,7 +14,7 @@ Requirements: Node.js 20+ and a PostgreSQL database (a free [Neon](https://neon.
 npm install                      # also runs `prisma generate`
 cp .env.example .env             # then fill in the values (see below)
 npm run db:migrate               # creates the tables
-npm run db:seed                  # sample catalogue, 27 governorates, admin user
+npm run db:seed                  # ARZU catalogue (21 products), 27 governorates, pages, admin user
 npm run dev                      # http://localhost:3000
 ```
 
@@ -44,13 +44,12 @@ npm run dev                      # http://localhost:3000
 | `npm run db:deploy` | Apply migrations in production (`prisma migrate deploy`) |
 | `npm run db:seed` | Add sample data that is missing (categories, products, governorates, pages, admin). Safe to re-run: it never overwrites anything edited in the admin, but it re-creates sample products, sizes or pages that were deleted |
 | `npm run db:studio` | Browse the database in Prisma Studio |
-| `npm run images:placeholders` | Regenerate the SVG placeholder product images in `public/images` |
 
 ---
 
 ## Using the store
 
-**Storefront** — English at `/`, Arabic at `/ar` (right-to-left). Customers can browse by category, filter by size and price, search by product name or the 5-digit model code, add sizes straight from product cards, and check out as guests. Checkout validates Egyptian mobile numbers (010 / 011 / 012 / 015, Arabic digits and `+20` accepted), updates the delivery fee as soon as a governorate is chosen, and ends on a confirmation page with the order number (e.g. `ARZ-10045`) and an **Order via WhatsApp** button. Customers can track an order at `/track` with the order number and phone, or create an account to see their order history.
+**Storefront** — English at `/`, Arabic at `/ar` (right-to-left). Customers can browse by category, filter by size and price, search by product name or model code (4 or 5 digits, e.g. `2701` or `92848`), add sizes straight from product cards, and check out as guests. Checkout validates Egyptian mobile numbers (010 / 011 / 012 / 015, Arabic digits and `+20` accepted), updates the delivery fee as soon as a governorate is chosen, and ends on a confirmation page with the order number (e.g. `ARZ-10045`) and an **Order via WhatsApp** button. Customers can track an order at `/track` with the order number and phone, or create an account to see their order history.
 
 **Admin** — sign in at `/login` with the admin account, then open `/admin`:
 
@@ -72,7 +71,7 @@ To make another user an admin, set their `role` to `ADMIN` (for example in `npm 
 
 ### Product images
 
-The sample products use generated SVG placeholders. In the product editor, paste image URLs (`https://…`) or paths under `public/`. Photos from `res.cloudinary.com`, `images.unsplash.com` and `i.imgur.com` are automatically resized and optimized; add your image host to `images.remotePatterns` in `next.config.ts` to optimize others (other hosts still display, unoptimized). Use 3:4 portrait photos for the best result.
+Product photos are in `public/images/products`, named `<model code>-<photo number>.jpg` (resized to 1200 px wide for the web; the full-size originals are in `public/images/Real Products`). To add photos for a new product, put a web-sized copy in that folder and enter its path (e.g. `/images/products/2708-1.jpg`) in the product editor — or paste image URLs (`https://…`) or paths under `public/`. Photos from `res.cloudinary.com`, `images.unsplash.com` and `i.imgur.com` are automatically resized and optimized; add your image host to `images.remotePatterns` in `next.config.ts` to optimize others (other hosts still display, unoptimized). Use 3:4 portrait photos for the best result.
 
 ---
 
@@ -80,7 +79,6 @@ The sample products use generated SVG placeholders. In the product editor, paste
 
 ```
 prisma/            schema.prisma, migrations, seed.ts + seed-data.ts
-scripts/           placeholder image generator
 src/proxy.ts       language routing (/shop → English, /ar/shop → Arabic) and admin guard
 src/auth*.ts       Auth.js (email/password + optional Google), JWT sessions with roles
 src/actions/       Server Actions: checkout, cart validation, auth, tracking, admin CRUD

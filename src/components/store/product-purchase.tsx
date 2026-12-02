@@ -99,7 +99,7 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
             {dict.product.size}
             {selected && <span className="ltr-nums ms-2 text-muted">{selected.size}</span>}
           </legend>
-          <SizeGuideButton guide={product.sizeGuide} />
+          <SizeGuideButton guide={product.sizeGuide} sizes={variantsForColor.map((v) => v.size)} />
         </div>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={dict.product.selectSize}>
           {variantsForColor.map((variant) => {

@@ -1,6 +1,4 @@
-// Sample catalogue for ARZU. Shared by prisma/seed.ts and scripts/generate-placeholders.ts.
-
-export type Silhouette = "set" | "robe" | "kids";
+// ARZU catalogue used by prisma/seed.ts. Product photos live in public/images/products.
 
 export type SeedCategory = {
   slug: string;
@@ -9,6 +7,8 @@ export type SeedCategory = {
   sizeGuide: "WOMEN_PLUS" | "KIDS";
   sortOrder: number;
 };
+
+export type SeedVariant = { size: string; color?: string; stock: number };
 
 export type SeedProduct = {
   modelCode: string;
@@ -20,233 +20,308 @@ export type SeedProduct = {
   price: number;
   compareAtPrice?: number;
   isFeatured?: boolean;
-  /** Placeholder artwork colour and shape. */
-  color: string;
-  colorNameEn: string;
-  silhouette: Silhouette;
-  stock: Record<string, number>;
+  images: string[];
+  variants: SeedVariant[];
   /** Days ago the product was "created", so "newest" sorting looks natural. */
   ageDays: number;
 };
 
 export const categories: SeedCategory[] = [
-  { slug: "winter-fleece-sets", nameEn: "Winter Fleece Sets", nameAr: "أطقم فليس شتوي", sizeGuide: "WOMEN_PLUS", sortOrder: 1 },
-  { slug: "womens-plus-size-loungewear", nameEn: "Women's Plus-Size Loungewear", nameAr: "ملابس بيتي حريمي مقاسات كبيرة", sizeGuide: "WOMEN_PLUS", sortOrder: 2 },
-  { slug: "pajama-sets", nameEn: "Pajama Sets", nameAr: "أطقم بيجامات", sizeGuide: "WOMEN_PLUS", sortOrder: 3 },
-  { slug: "childrens-wear", nameEn: "Children's Wear", nameAr: "ملابس أطفال", sizeGuide: "KIDS", sortOrder: 4 },
+  { slug: "plus-size-fleece-sets", nameEn: "Plus-Size Fleece Sets", nameAr: "أطقم فليس مقاسات كبيرة", sizeGuide: "WOMEN_PLUS", sortOrder: 1 },
+  { slug: "plus-size-tracksuits", nameEn: "Plus-Size Tracksuits", nameAr: "تريننجات مقاسات كبيرة", sizeGuide: "WOMEN_PLUS", sortOrder: 2 },
+  { slug: "fleece-pyjama-sets", nameEn: "Fleece Pyjama Sets", nameAr: "بيجامات فليس", sizeGuide: "WOMEN_PLUS", sortOrder: 3 },
 ];
 
-export const products: SeedProduct[] = [
+const STOCK_PER_SIZE = 10;
+const REGULAR = ["S", "M", "L"];
+const PLUS = ["XL", "2XL", "3XL"];
+
+const sizes = (list: string[], color?: string): SeedVariant[] => list.map((size) => ({ size, color, stock: STOCK_PER_SIZE }));
+const photo = (code: string, n = 1) => `/images/products/${code}-${n}.jpg`;
+
+const REGULAR_NOTE_EN = "\n\nAvailable in S, M and L. See the size guide for the garment measurements.";
+const REGULAR_NOTE_AR = "\n\nمتوفر بمقاسات S وM وL. شوفي دليل المقاسات لمقاسات القطعة.";
+const PLUS_NOTE_EN = "\n\nAvailable in XL, 2XL and 3XL. See the size guide for the garment measurements.";
+const PLUS_NOTE_AR = "\n\nمتوفر بمقاسات XL و2XL و3XL. شوفي دليل المقاسات لمقاسات القطعة.";
+
+// Fleece pyjama sets, sizes S–L — on sale: EGP 750 (was 850)
+const fleecePyjamas: SeedProduct[] = [
   {
-    modelCode: "92841",
-    category: "winter-fleece-sets",
-    titleEn: "Cloud Fleece Hoodie Set",
-    titleAr: "طقم هودي فليس كلاود",
+    modelCode: "2701",
+    titleEn: "Jester Appliqué Fleece Pyjama Set — Yellow & Navy",
+    titleAr: "طقم بيجامة فليس بأبليك المهرج — أصفر وكحلي",
     descriptionEn:
-      "Our softest brushed-fleece hoodie with a matching relaxed jogger. Dropped shoulders, a roomy kangaroo pocket and ribbed cuffs keep it cosy without clinging. 80% cotton, 20% polyester; brushed inside for warmth.",
+      "A cheerful two-tone pyjama set in ultra-soft plush fleece. The sunny yellow top features an embroidered jester-girl appliqué and a delicate leaf motif, finished with a navy crew neck and cuffs. It comes with relaxed navy joggers with cuffed ankles that keep the warmth in.",
     descriptionAr:
-      "أنعم هودي فليس مبطن مع بنطلون جوجر واسع. كتف نازل وجيب كانجارو واسع وأساور ريب علشان الدفا من غير ما يلزق. ٨٠٪ قطن و٢٠٪ بوليستر، مبطن من جوه للدفا.",
-    price: 1250,
-    compareAtPrice: 1450,
-    isFeatured: true,
-    color: "#C9A2A0",
-    colorNameEn: "Dusty Rose",
-    silhouette: "set",
-    stock: { XL: 12, "2XL": 8, "3XL": 3 },
-    ageDays: 2,
-  },
-  {
-    modelCode: "92848",
-    category: "winter-fleece-sets",
-    titleEn: "Ribbed Fleece Lounge Set",
-    titleAr: "طقم فليس ريب للبيت",
-    descriptionEn:
-      "A crew-neck sweatshirt and wide-leg pant in textured ribbed fleece. The elasticated waist sits comfortably and the side-split hem flatters every height. Machine washable at 30°C.",
-    descriptionAr:
-      "بلوزة رقبة دائرية وبنطلون واسع من فليس ريب. الوسط أستيك مريح وفتحة الجنب في الرجل مناسبة لكل الأطوال. يغسل في الغسالة على ٣٠ درجة.",
-    price: 1190,
-    isFeatured: true,
-    color: "#D8C7AE",
-    colorNameEn: "Oat",
-    silhouette: "set",
-    stock: { XL: 10, "2XL": 0, "3XL": 6 },
-    ageDays: 5,
-  },
-  {
-    modelCode: "92855",
-    category: "winter-fleece-sets",
-    titleEn: "Sherpa-Lined Zip Set",
-    titleAr: "طقم سوستة مبطن شيربا",
-    descriptionEn:
-      "A full-zip jacket lined with plush sherpa, paired with straight-leg fleece trousers. Our warmest set for chilly Cairo nights, with deep zip pockets for your phone and keys.",
-    descriptionAr:
-      "جاكيت بسوستة كاملة مبطن شيربا ناعم مع بنطلون فليس مستقيم. أدفى طقم عندنا لليالي الشتا الباردة، وفيه جيوب بسوستة للموبايل والمفاتيح.",
-    price: 1490,
-    compareAtPrice: 1690,
-    color: "#4A4746",
-    colorNameEn: "Charcoal",
-    silhouette: "set",
-    stock: { XL: 4, "2XL": 7, "3XL": 9 },
-    ageDays: 9,
-  },
-  {
-    modelCode: "92862",
-    category: "winter-fleece-sets",
-    titleEn: "Velvet Fleece Wide-Leg Set",
-    titleAr: "طقم فليس قطيفة بنطلون واسع",
-    descriptionEn:
-      "Velvet-touch fleece in a rich mocha tone. A longline top with side slits and a fluid wide-leg pant that looks polished enough for guests.",
-    descriptionAr:
-      "فليس ملمس قطيفة بلون موكا دافي. بلوزة طويلة بفتحات جانبية وبنطلون واسع منسدل شكله شيك حتى لو جالك ضيوف.",
-    price: 1350,
-    color: "#7B5E57",
-    colorNameEn: "Mocha",
-    silhouette: "set",
-    stock: { XL: 6, "2XL": 5, "3XL": 2 },
+      "طقم بيجامة بلونين من الفليس الناعم جداً. البلوزة الصفرا عليها أبليك مطرز لبنت المهرج وتطريز أوراق رقيق، برقبة دائرية وأساور كحلي. ومعاها بنطلون جوجر كحلي واسع بأستيك عند الرجل علشان يحافظ على الدفا.",
+    images: [photo("2701")],
+    variants: sizes(REGULAR),
     ageDays: 14,
   },
   {
-    modelCode: "81524",
-    category: "womens-plus-size-loungewear",
-    titleEn: "Cotton Jersey Maxi Lounge Dress",
-    titleAr: "فستان بيتي ماكسي قطن جيرسيه",
+    modelCode: "2702",
+    titleEn: "Bunny Appliqué Fleece Pyjama Set — Orange & Navy",
+    titleAr: "طقم بيجامة فليس بأبليك الأرنب — برتقالي وكحلي",
     descriptionEn:
-      "A breathable cotton-jersey maxi dress with three-quarter sleeves and an easy A-line shape. Perfect for home, for Friday visits, or layered under a cardigan.",
+      "Bright orange meets deep navy in this cosy plush-fleece pyjama set. The top has a playful bunny appliqué and embroidered leaves with a navy neckline and cuffs, and it pairs with comfortable navy joggers with cuffed hems.",
     descriptionAr:
-      "فستان ماكسي قطن جيرسيه بيتنفس بكم تلت ورقبة مريحة وقصة A واسعة. مناسب للبيت أو زيارات الجمعة أو تحت كارديجان.",
-    price: 690,
-    color: "#A9B8A2",
-    colorNameEn: "Sage",
-    silhouette: "robe",
-    stock: { XL: 15, "2XL": 12, "3XL": 8 },
+      "البرتقالي مع الكحلي في طقم بيجامة فليس دافي. البلوزة عليها أبليك أرنب لطيف وتطريز أوراق، برقبة وأساور كحلي، ومعاها بنطلون جوجر كحلي مريح بأستيك عند الرجل.",
+    images: [photo("2702")],
+    variants: sizes(REGULAR),
+    ageDays: 15,
+  },
+  {
+    modelCode: "2703",
+    titleEn: "Jester Appliqué Fleece Pyjama Set — Beige & Green",
+    titleAr: "طقم بيجامة فليس بأبليك المهرج — بيج وأخضر",
+    descriptionEn:
+      "Our jester-girl appliqué set in a calm beige and forest-green combination. Soft plush fleece throughout, a green colour-blocked hem with embroidered leaves, green cuffs and matching green joggers with cuffed ankles.",
+    descriptionAr:
+      "طقم أبليك بنت المهرج بتنسيق هادي بين البيج والأخضر الغامق. فليس ناعم بالكامل، والجزء السفلي من البلوزة أخضر بتطريز أوراق، مع أساور خضرا وبنطلون جوجر أخضر بأستيك عند الرجل.",
+    images: [photo("2703")],
+    variants: sizes(REGULAR),
+    ageDays: 16,
+  },
+  {
+    modelCode: "2704",
+    titleEn: "Fox Appliqué Fleece Pyjama Set — Navy & Camel",
+    titleAr: "طقم بيجامة فليس بأبليك الثعلب — كحلي وجملي",
+    descriptionEn:
+      "A navy plush-fleece top with contrast camel sleeves and a smiling orange fox appliqué, paired with camel joggers finished with navy cuffs. Warm, soft and easy to wear all winter long.",
+    descriptionAr:
+      "بلوزة فليس كحلي بأكمام جملي وأبليك ثعلب برتقالي مبتسم، ومعاها بنطلون جوجر جملي بأساور كحلي. دافي وناعم وسهل في اللبس طول الشتا.",
+    images: [photo("2704")],
+    variants: sizes(REGULAR),
+    ageDays: 17,
+  },
+  {
+    modelCode: "2705",
+    titleEn: "Colour-Block Zip-Up Fleece Set — Charcoal, Yellow & Burgundy",
+    titleAr: "طقم فليس بسوستة ألوان متداخلة — رصاصي وأصفر ونبيتي",
+    descriptionEn:
+      "A full-zip plush-fleece jacket with a high stand collar, colour-blocked in mustard yellow, burgundy and charcoal, with two front pockets. Matching charcoal joggers with cuffed ankles complete the set — perfect for lounging at home or a quick trip out.",
+    descriptionAr:
+      "جاكيت فليس بسوستة كاملة وياقة عالية، بألوان متداخلة أصفر خردلي ونبيتي ورصاصي غامق، وفيه جيبين من قدام. ومعاه بنطلون جوجر رصاصي غامق بأستيك عند الرجل — مناسب للبيت أو لمشوار سريع.",
+    images: [photo("2705")],
+    variants: sizes(REGULAR),
+    ageDays: 18,
+  },
+  {
+    modelCode: "2706",
+    titleEn: "Robot Appliqué Fleece Pyjama Set",
+    titleAr: "طقم بيجامة فليس بأبليك الروبوت",
+    descriptionEn:
+      "A playful robot appliqué on a soft plush-fleece top with a contrast neckline and cuffs, paired with cosy cuffed joggers. Choose from two colourways: a camel top with navy joggers, or a burgundy top with charcoal-grey joggers.",
+    descriptionAr:
+      "أبليك روبوت لطيف على بلوزة فليس ناعمة برقبة وأساور بلون مختلف، ومعاها بنطلون جوجر دافي بأستيك عند الرجل. متوفر بلونين: بلوزة جملي مع بنطلون كحلي، أو بلوزة نبيتي مع بنطلون رصاصي.",
+    images: [photo("2706", 1), photo("2706", 2)],
+    variants: [...sizes(REGULAR, "Camel & Navy"), ...sizes(REGULAR, "Burgundy & Grey")],
+    ageDays: 19,
+  },
+  {
+    modelCode: "2707",
+    titleEn: "Teddy Hooded Fleece Pyjama Set — Blue",
+    titleAr: "طقم بيجامة فليس بكابيشون ودبدوب — أزرق",
+    descriptionEn:
+      "A hooded plush-fleece set in rich blue, featuring a cool teddy-in-sunglasses appliqué with “MUCHA” embroidery and contrast brown cuffs. Matching blue joggers with brown ankle cuffs make it one of the cosiest sets in the collection.",
+    descriptionAr:
+      "طقم فليس بكابيشون باللون الأزرق، عليه أبليك دبدوب لابس نضارة شمس وتطريز “MUCHA” وأساور بني. ومعاه بنطلون جوجر أزرق بأساور بني عند الرجل — من أدفى الأطقم في الكولكشن.",
+    images: [photo("2707")],
+    variants: sizes(REGULAR),
+    isFeatured: true,
     ageDays: 20,
   },
   {
-    modelCode: "81531",
-    category: "womens-plus-size-loungewear",
-    titleEn: "Button-Front Lounge Abaya",
-    titleAr: "عباية بيتي بزراير",
+    modelCode: "2712",
+    titleEn: "Hooded Zip-Up Fleece Set — Pink & Grey",
+    titleAr: "طقم فليس بكابيشون وسوستة — بينك ورمادي",
     descriptionEn:
-      "A modest full-length lounge abaya with a button front for easy nursing and dressing, wide sleeves and hidden side pockets. Soft viscose blend that drapes beautifully.",
+      "A soft hooded fleece jacket with a full zip, colour-blocked in candy pink and grey, with front pockets. It comes with straight grey joggers with cuffed ankles for an easy, matching look.",
     descriptionAr:
-      "عباية بيتي طويلة محتشمة بزراير من قدام لسهولة اللبس والرضاعة، أكمام واسعة وجيوب جانبية مخفية. خامة فسكوز ناعمة ومنسدلة.",
-    price: 850,
-    compareAtPrice: 990,
-    isFeatured: true,
-    color: "#3D4A63",
-    colorNameEn: "Navy",
-    silhouette: "robe",
-    stock: { XL: 9, "2XL": 11, "3XL": 7 },
-    ageDays: 4,
+      "جاكيت فليس ناعم بكابيشون وسوستة كاملة، بلونين بينك ورمادي، وفيه جيوب من قدام. ومعاه بنطلون جوجر رمادي برجل مستقيمة وأستيك عند الرجل.",
+    images: [photo("2712")],
+    variants: sizes(REGULAR),
+    ageDays: 21,
   },
+].map((p) => ({
+  ...p,
+  category: "fleece-pyjama-sets",
+  price: 750,
+  compareAtPrice: 850,
+  descriptionEn: p.descriptionEn + REGULAR_NOTE_EN,
+  descriptionAr: p.descriptionAr + REGULAR_NOTE_AR,
+}));
+
+// Plus-size fleece sets, XL–3XL — same price as S–L: on sale EGP 750 (was 850)
+const plusFleece: SeedProduct[] = [
   {
-    modelCode: "81547",
-    category: "womens-plus-size-loungewear",
-    titleEn: "Relaxed Tee & Jogger Set",
-    titleAr: "طقم تيشيرت وجوجر مريح",
+    modelCode: "92842",
+    titleEn: "Plus-Size Hooded Zip-Up Fleece Set — Plum & Grey",
+    titleAr: "طقم فليس بكابيشون وسوستة مقاسات كبيرة — بنفسجي ورمادي",
     descriptionEn:
-      "Everyday comfort in soft heather cotton: a longline tee that covers the hips and a tapered jogger with an adjustable drawstring.",
+      "Designed for curves: a generously cut hooded fleece jacket with a full zip, a deep plum yoke over a grey body, and side pockets. The relaxed grey joggers have an elastic waist for all-day comfort.",
     descriptionAr:
-      "راحة كل يوم من قطن ناعم: تيشيرت طويل بيغطي الأرداف وبنطلون جوجر برباط قابل للضبط.",
-    price: 790,
-    color: "#9EA1A6",
-    colorNameEn: "Heather Grey",
-    silhouette: "set",
-    stock: { XL: 18, "2XL": 14, "3XL": 10 },
-    ageDays: 26,
+      "متصمم للمقاسات الكبيرة: جاكيت فليس بقصة واسعة بكابيشون وسوستة كاملة، الجزء العلوي بنفسجي غامق والباقي رمادي، وفيه جيوب جانبية. والبنطلون الجوجر الرمادي واسع ووسطه أستيك لراحة طول اليوم.",
+    images: [photo("92842")],
+    ageDays: 1,
   },
   {
-    modelCode: "81553",
-    category: "womens-plus-size-loungewear",
-    titleEn: "Soft Modal Kaftan",
-    titleAr: "قفطان مودال ناعم",
+    modelCode: "92843",
+    titleEn: "Plus-Size Half-Zip Fleece Set — Navy & Sky Blue",
+    titleAr: "طقم فليس نص سوستة مقاسات كبيرة — كحلي ولبني",
     descriptionEn:
-      "A floaty modal kaftan with a V-neck and contrast piping. Cool, light and generously cut for warm days at home.",
-    descriptionAr: "قفطان مودال خفيف برقبة V وتفاصيل بيبينج. خفيف وبارد وواسع لأيام الحر في البيت.",
-    price: 720,
-    color: "#E8DCC8",
-    colorNameEn: "Cream",
-    silhouette: "robe",
-    stock: { XL: 5, "2XL": 4, "3XL": 1 },
-    ageDays: 33,
+      "A classic half-zip pullover in soft navy fleece with a sky-blue lined funnel collar, cut with dropped shoulders and extra room through the body. Matching navy joggers complete this easy, everyday set.",
+    descriptionAr:
+      "بلوزة نص سوستة كلاسيك من فليس كحلي ناعم بياقة عالية مبطنة لبني، بكتف نازل وقصة واسعة. ومعاها بنطلون جوجر كحلي لطقم سهل ومريح كل يوم.",
+    images: [photo("92843")],
+    ageDays: 2,
   },
   {
-    modelCode: "73418",
-    category: "pajama-sets",
-    titleEn: "Flannel Check Pajama Set",
-    titleAr: "طقم بيجامة كاروه فلانيل",
+    modelCode: "92844",
+    titleEn: "Plus-Size Half-Zip Fleece Set — Black & Coral",
+    titleAr: "طقم فليس نص سوستة مقاسات كبيرة — أسود ومرجاني",
     descriptionEn:
-      "Classic brushed-cotton flannel in a warm check. Notch-collar shirt with a chest pocket and a full-length pant with an elastic waist.",
-    descriptionAr: "فلانيل قطن مبطن بنقشة كاروه كلاسيك. قميص بياقة وجيب على الصدر وبنطلون طويل بوسط أستيك.",
-    price: 890,
-    isFeatured: true,
-    color: "#8E3B46",
-    colorNameEn: "Burgundy Check",
-    silhouette: "set",
-    stock: { XL: 7, "2XL": 9, "3XL": 4 },
-    ageDays: 7,
-  },
-  {
-    modelCode: "73425",
-    category: "pajama-sets",
-    titleEn: "Satin Piped Pajama Set",
-    titleAr: "طقم بيجامة ساتان ببيبينج",
-    descriptionEn:
-      "Smooth satin pajamas with contrast piping, a relaxed button-up shirt and wide trousers. Silky on the skin and easy to care for.",
-    descriptionAr: "بيجامة ساتان ناعمة ببيبينج بلون مختلف، قميص بزراير واسع وبنطلون واسع. ناعمة على الجلد وسهلة الغسيل.",
-    price: 980,
-    color: "#D6B98C",
-    colorNameEn: "Champagne",
-    silhouette: "set",
-    stock: { XL: 3, "2XL": 2, "3XL": 0 },
-    ageDays: 40,
-  },
-  {
-    modelCode: "65102",
-    category: "childrens-wear",
-    titleEn: "Kids' Teddy Fleece Set",
-    titleAr: "طقم فليس تيدي للأطفال",
-    descriptionEn:
-      "A cuddly teddy-fleece hoodie with little ears and matching joggers. Warm, soft and tough enough for the playground.",
-    descriptionAr: "هودي فليس تيدي ناعم بودان صغيرة وبنطلون جوجر. دافي وناعم ويستحمل اللعب.",
-    price: 590,
-    compareAtPrice: 690,
-    isFeatured: true,
-    color: "#9DB8CF",
-    colorNameEn: "Sky Blue",
-    silhouette: "kids",
-    stock: { "2Y": 6, "4Y": 8, "6Y": 10, "8Y": 5, "10Y": 3 },
+      "Black plush fleece with a pop of coral inside the half-zip collar. A roomy pullover with dropped shoulders and matching black joggers — warm, flattering and easy to style.",
+    descriptionAr:
+      "فليس أسود ناعم مع لمسة مرجاني جوه ياقة النص سوستة. بلوزة واسعة بكتف نازل ومعاها بنطلون جوجر أسود — دافية وشكلها حلو وسهلة في التنسيق.",
+    images: [photo("92844")],
     ageDays: 3,
   },
   {
-    modelCode: "65119",
-    category: "childrens-wear",
-    titleEn: "Kids' Hooded Lounge Set",
-    titleAr: "طقم بيتي بكابيشون للأطفال",
-    descriptionEn: "A bright hooded sweatshirt and jogger in soft cotton-blend fleece, with reinforced knees for active days.",
-    descriptionAr: "سويتشيرت بكابيشون وبنطلون جوجر بلون مبهج من فليس قطن ناعم، والركبة مقواة للعب.",
-    price: 520,
-    color: "#E0B657",
-    colorNameEn: "Mustard",
-    silhouette: "kids",
-    stock: { "4Y": 7, "6Y": 9, "8Y": 6, "10Y": 4, "12Y": 2 },
+    modelCode: "92845",
+    titleEn: "Plus-Size Colour-Block Half-Zip Fleece Set — Sage, Beige & Burgundy",
+    titleAr: "طقم فليس نص سوستة ألوان متداخلة مقاسات كبيرة — زيتي وبيج ونبيتي",
+    descriptionEn:
+      "A half-zip fleece pullover in three soft bands of burgundy, beige and sage green, with a roomy kangaroo pocket. Paired with sage-green joggers for a relaxed, generously cut fit.",
+    descriptionAr:
+      "بلوزة فليس نص سوستة بتلات درجات: نبيتي وبيج وأخضر زيتي فاتح، وفيها جيب كانجارو واسع. ومعاها بنطلون جوجر أخضر زيتي بقصة واسعة ومريحة.",
+    images: [photo("92845")],
+    ageDays: 4,
+  },
+  {
+    modelCode: "92846",
+    titleEn: "Plus-Size Geometric Hooded Fleece Set — Rust, Grey & Ice Blue",
+    titleAr: "طقم فليس بكابيشون بتصميم هندسي مقاسات كبيرة — طوبي ورمادي ولبني",
+    descriptionEn:
+      "A statement hooded fleece jacket with a full zip and a geometric colour-block of rust, grey and ice blue, finished with light-blue cuffs and hem. Worn with soft grey joggers.",
+    descriptionAr:
+      "جاكيت فليس بكابيشون وسوستة كاملة بتصميم هندسي بألوان طوبي ورمادي ولبني فاتح، بأساور وأطراف لبني. ومعاه بنطلون جوجر رمادي ناعم.",
+    images: [photo("92846")],
+    isFeatured: true,
+    ageDays: 5,
+  },
+  {
+    modelCode: "92847",
+    titleEn: "Plus-Size Hooded Zip-Up Fleece Set — Sky Blue & Plum",
+    titleAr: "طقم فليس بكابيشون وسوستة مقاسات كبيرة — لبني وبنفسجي",
+    descriptionEn:
+      "A sky-blue hood and shoulders over a deep plum body: a cosy full-zip hooded fleece jacket with front pockets, matched with plum joggers with an elastic waist.",
+    descriptionAr:
+      "كابيشون وكتف لبني فوق جسم بنفسجي غامق: جاكيت فليس دافي بكابيشون وسوستة كاملة وجيوب، ومعاه بنطلون جوجر بنفسجي بوسط أستيك.",
+    images: [photo("92847")],
+    ageDays: 6,
+  },
+  {
+    modelCode: "92848",
+    titleEn: "Plus-Size Chevron Zip-Up Fleece Set — Lilac, Mint & Navy",
+    titleAr: "طقم فليس بسوستة وتصميم شيفرون مقاسات كبيرة — ليلكي ومنت وكحلي",
+    descriptionEn:
+      "A stand-collar fleece jacket with a full zip and a flattering chevron colour-block of lilac, mint and navy, plus front pockets. Matching navy joggers with an elastic waist complete the set.",
+    descriptionAr:
+      "جاكيت فليس بياقة عالية وسوستة كاملة بتصميم شيفرون بألوان ليلكي ومنت وكحلي، وفيه جيوب من قدام. ومعاه بنطلون جوجر كحلي بوسط أستيك.",
+    images: [photo("92848")],
+    isFeatured: true,
+    ageDays: 7,
+  },
+  {
+    modelCode: "92849",
+    titleEn: "Plus-Size Shawl-Collar Fleece Set — Aqua & Lilac",
+    titleAr: "طقم فليس بياقة شال مقاسات كبيرة — تركواز وليلكي",
+    descriptionEn:
+      "A soft aqua fleece pullover with a wrap-style shawl collar lined in lilac, relaxed through the body with dropped shoulders. Paired with matching aqua joggers for head-to-toe comfort.",
+    descriptionAr:
+      "بلوزة فليس تركواز ناعمة بياقة شال مبطنة ليلكي، بقصة واسعة وكتف نازل. ومعاها بنطلون جوجر تركواز للراحة من فوق لتحت.",
+    images: [photo("92849")],
+    ageDays: 8,
+  },
+].map((p) => ({
+  ...p,
+  category: "plus-size-fleece-sets",
+  price: 750,
+  compareAtPrice: 850,
+  variants: sizes(PLUS),
+  descriptionEn: p.descriptionEn + PLUS_NOTE_EN,
+  descriptionAr: p.descriptionAr + PLUS_NOTE_AR,
+}));
+
+// Plus-size tracksuits, XL–3XL — EGP 950
+const plusTracksuits: SeedProduct[] = [
+  {
+    modelCode: "25108",
+    titleEn: "Plus-Size Chevron Hooded Tracksuit — Black, Grey & Pink",
+    titleAr: "تريننج بكابيشون وتصميم شيفرون مقاسات كبيرة — أسود ورمادي وبينك",
+    descriptionEn:
+      "A sporty two-piece in a smooth, lightweight knit: a hooded zip jacket with grey sleeves, a drawstring hood and a pink chevron across the chest, with ribbed cuffs and front pockets. The black joggers have grey and pink side stripes and cuffed ankles.",
+    descriptionAr:
+      "طقم رياضي من قماش ناعم وخفيف: جاكيت بسوستة وكابيشون برباط، أكمامه رمادي وعلى الصدر شيفرون بينك، بأساور ريب وجيوب. والبنطلون الجوجر أسود بخطوط جانبية رمادي وبينك وأستيك عند الرجل.",
+    images: [photo("25108")],
+    isFeatured: true,
+    ageDays: 9,
+  },
+  {
+    modelCode: "25106",
+    titleEn: "Plus-Size Hooded Tracksuit — White & Camel",
+    titleAr: "تريننج بكابيشون مقاسات كبيرة — أبيض وجملي",
+    descriptionEn:
+      "Fresh white with camel panels: a hooded zip jacket with a drawstring hood and front pockets, paired with white joggers with camel side panels and cuffed ankles. Light, soft and easy to wear out.",
+    descriptionAr:
+      "أبيض مع تفاصيل جملي: جاكيت بسوستة وكابيشون برباط وجيوب، ومعاه بنطلون جوجر أبيض بقطع جانبية جملي وأستيك عند الرجل. خفيف وناعم ومناسب للخروج.",
+    images: [photo("25106")],
+    ageDays: 10,
+  },
+  {
+    modelCode: "2602",
+    titleEn: "Plus-Size Colour-Block Hooded Tracksuit — Navy & Sky Blue",
+    titleAr: "تريننج بكابيشون ألوان متداخلة مقاسات كبيرة — كحلي ولبني",
+    descriptionEn:
+      "A relaxed hooded tracksuit colour-blocked in navy and sky blue, with a full zip, a drawstring hood and a roomy kangaroo pocket. It comes with navy joggers with cuffed ankles.",
+    descriptionAr:
+      "تريننج واسع بكابيشون بلونين كحلي ولبني، بسوستة كاملة وكابيشون برباط وجيب كانجارو واسع. ومعاه بنطلون جوجر كحلي بأستيك عند الرجل.",
+    images: [photo("2602")],
     ageDays: 11,
   },
   {
-    modelCode: "65126",
-    category: "childrens-wear",
-    titleEn: "Kids' Cotton Pajama Set",
-    titleAr: "طقم بيجامة قطن للأطفال",
-    descriptionEn: "Breathable 100% cotton pajamas with a long-sleeve top and cuffed pants, gentle on sensitive skin.",
-    descriptionAr: "بيجامة قطن ١٠٠٪ بتتنفس، بلوزة بكم طويل وبنطلون بأستيك عند الرجل، لطيفة على البشرة الحساسة.",
-    price: 450,
-    color: "#A8D5C2",
-    colorNameEn: "Mint",
-    silhouette: "kids",
-    stock: { "2Y": 5, "4Y": 6, "6Y": 6, "8Y": 4 },
-    ageDays: 18,
+    modelCode: "99001",
+    titleEn: "Plus-Size Stand-Collar Tracksuit — Black, Red & White",
+    titleAr: "تريننج بياقة عالية مقاسات كبيرة — أسود وأحمر وأبيض",
+    descriptionEn:
+      "A bold sporty tracksuit: a black zip jacket with a high stand collar, a red yoke and a white chevron stripe. The black joggers have a white side stripe and cuffed ankles.",
+    descriptionAr:
+      "تريننج رياضي جريء: جاكيت أسود بسوستة وياقة عالية، الجزء العلوي أحمر وعليه شيفرون أبيض. والبنطلون الجوجر أسود بخط جانبي أبيض وأستيك عند الرجل.",
+    images: [photo("99001")],
+    ageDays: 12,
   },
-];
+  {
+    modelCode: "99002",
+    titleEn: "Plus-Size Stand-Collar Tracksuit — Navy & Pink",
+    titleAr: "تريننج بياقة عالية مقاسات كبيرة — كحلي وبينك",
+    descriptionEn:
+      "A navy zip jacket with a stand collar, a soft pink yoke and three white stripes, paired with straight-leg navy trousers. Smart enough for errands, comfortable enough for home.",
+    descriptionAr:
+      "جاكيت كحلي بسوستة وياقة عالية، الجزء العلوي بينك فاتح وعليه تلات خطوط بيضا، ومعاه بنطلون كحلي برجل مستقيمة. شيك للمشاوير ومريح للبيت.",
+    images: [photo("99002")],
+    ageDays: 13,
+  },
+].map((p) => ({
+  ...p,
+  category: "plus-size-tracksuits",
+  price: 950,
+  variants: sizes(PLUS),
+  descriptionEn: p.descriptionEn + PLUS_NOTE_EN,
+  descriptionAr: p.descriptionAr + PLUS_NOTE_AR,
+}));
+
+export const products: SeedProduct[] = [...plusFleece, ...plusTracksuits, ...fleecePyjamas];
 
 export type SeedZone = { en: string; ar: string; fee: number; days: string };
 
@@ -280,10 +355,6 @@ export const shippingZones: SeedZone[] = [
   { en: "North Sinai", ar: "شمال سيناء", fee: 130, days: "6-8" },
   { en: "South Sinai", ar: "جنوب سيناء", fee: 130, days: "5-7" },
 ];
-
-export function productImagePaths(modelCode: string): string[] {
-  return [1, 2, 3].map((n) => `/images/products/${modelCode}-${n}.svg`);
-}
 
 export type SeedPage = {
   slug: string;
@@ -357,9 +428,9 @@ Send us your order number on WhatsApp and tell us which size you need. Our couri
     sortOrder: 3,
     bodyEn: `ARZU is an Egyptian brand making comfortable loungewear for real bodies and real homes.
 
-We design generous cuts in XL, 2XL and 3XL from soft fleece and breathable cotton, plus cosy pieces for children — so the whole family can feel at home.`,
+We design soft fleece pyjama sets in S to L and generous plus-size fleece sets and tracksuits in XL, 2XL and 3XL — warm, easy pieces made for real life at home and out.`,
     bodyAr: `أرزو براند مصري بيعمل ملابس بيتي مريحة لكل الأجسام ولكل البيوت.
 
-بنصمم قصّات واسعة بمقاسات XL و2XL و3XL من فليس ناعم وقطن بيتنفس، وكمان قطع دافية للأطفال — علشان العيلة كلها تحس إنها في بيتها.`,
+بنصمم بيجامات فليس ناعمة بمقاسات من S لـ L، وأطقم فليس وتريننجات بقصّات واسعة بمقاسات XL و2XL و3XL — قطع دافية وسهلة معمولة للحياة اليومية في البيت وبره.`,
   },
 ];

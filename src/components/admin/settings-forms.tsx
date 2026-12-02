@@ -129,8 +129,8 @@ export function CategoryForm({ category, productCount = 0 }: { category?: Catego
         <label className="space-y-1 text-xs text-muted">
           Size guide
           <Select name="sizeGuide" value={values.sizeGuide} onChange={set("sizeGuide")}>
-            <option value="WOMEN_PLUS">Women (XL–4XL)</option>
-            <option value="KIDS">Kids (2Y–12Y)</option>
+            <option value="WOMEN_PLUS">Women (S–3XL)</option>
+            <option value="KIDS">Kids (no chart yet)</option>
           </Select>
         </label>
         <label className="space-y-1 text-xs text-muted">

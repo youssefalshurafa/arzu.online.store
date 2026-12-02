@@ -1,8 +1,8 @@
 const en = {
   meta: {
-    title: "ARZU — Comfortable Loungewear, Plus-Size & Kids",
+    title: "ARZU — Fleece Sets & Tracksuits, Sizes S to 3XL",
     description:
-      "ARZU is an Egyptian apparel brand for cosy loungewear, plus-size women's clothing in XL, 2XL and 3XL, and children's wear. Cash on delivery across Egypt.",
+      "ARZU is an Egyptian brand for soft fleece pyjama sets, plus-size fleece sets and tracksuits in XL, 2XL and 3XL. Cash on delivery across Egypt.",
   },
   nav: {
     home: "Home",
@@ -23,7 +23,7 @@ const en = {
     eyebrow: "Winter Collection",
     title: "Comfort that fits you, all season long.",
     subtitle:
-      "Soft fleece sets and everyday loungewear, cut generously in XL, 2XL and 3XL — plus cosy pieces for the little ones.",
+      "Soft fleece pyjama sets in S to L, plus generously cut fleece sets and tracksuits in XL, 2XL and 3XL — made for cosy days at home.",
     cta: "Shop collection",
     secondaryCta: "New arrivals",
   },
@@ -69,13 +69,12 @@ const en = {
   },
   sizeGuide: {
     title: "Size guide",
-    intro: "Body measurements in centimetres. If you are between sizes, choose the larger size for a relaxed fit.",
+    intro: "Garment measurements in centimetres. Please allow a 1–2 cm difference.",
     size: "Size",
-    bust: "Bust",
-    waist: "Waist",
-    hips: "Hips",
-    length: "Length",
-    howToMeasure: "Measure over light clothing, keeping the tape snug but not tight.",
+    chest: "Chest",
+    topLength: "Top length",
+    pantsLength: "Trouser length",
+    howToMeasure: "Tip: lay a similar piece you own flat and compare its chest width and lengths with the chart.",
   },
   shop: {
     title: "Shop",
@@ -96,7 +95,7 @@ const en = {
     results: "{count} products",
     resultsOne: "1 product",
     noResults: "No products match your filters.",
-    noResultsHint: "Try removing a filter or searching by the 5-digit model code.",
+    noResultsHint: "Try removing a filter or searching by the model code.",
     previous: "Previous",
     next: "Next",
     page: "Page {page} of {total}",
@@ -209,7 +208,7 @@ const en = {
     creating: "Creating account…",
   },
   footer: {
-    tagline: "Comfortable loungewear, plus-size women's clothing and children's wear — made for everyday Egyptian life.",
+    tagline: "Soft fleece sets, pyjamas and tracksuits in sizes S to 3XL — made for everyday Egyptian life.",
     shop: "Shop",
     help: "Help",
     contact: "Contact us",

@@ -92,7 +92,7 @@ export const variantInputSchema = z.object({
 
 export const productInputSchema = z
   .object({
-    modelCode: z.string().trim().regex(/^\d{5}$/, "Model code must be exactly 5 digits"),
+    modelCode: z.string().trim().regex(/^\d{4,5}$/, "Model code must be 4 or 5 digits"),
     titleEn: trimmed(120).min(2, "English title is required"),
     titleAr: trimmed(120).min(2, "Arabic title is required"),
     slug: trimmed(100)

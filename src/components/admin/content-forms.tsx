@@ -203,9 +203,9 @@ export function HeroForm({ initial }: { initial: SiteContent["hero"] }) {
           onChange={set("image")}
           error={errors?.image}
           placeholder="https://res.cloudinary.com/…/hero.jpg"
-          hint="Landscape image, about 4:3. Use https://… or a path under /public such as /images/hero.svg."
+          hint="Portrait photo, about 4:5 or 3:4. Use https://… or a path under /public such as /images/products/92848-1.jpg."
         />
-        <div className="relative aspect-4/3 overflow-hidden rounded-lg bg-sand">
+        <div className="relative aspect-4/5 overflow-hidden rounded-lg bg-sand">
           {validImage && <ProductImage src={value.image} alt="" fill sizes="144px" className="object-cover" />}
         </div>
       </div>

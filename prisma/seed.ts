@@ -2,7 +2,7 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { categories, pages, productImagePaths, products, shippingZones } from "./seed-data";
+import { categories, pages, products, shippingZones } from "./seed-data";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is not set");
@@ -11,6 +11,8 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 function slugify(input: string) {
   return input
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
@@ -41,12 +43,13 @@ async function seedProducts(categoryIds: Map<string, string>) {
     const data = {
       titleEn: product.titleEn,
       titleAr: product.titleAr,
-      slug: slugify(`${product.titleEn}-${product.modelCode}`),
+      // Short URL: the title without the colour part, plus the model code.
+      slug: slugify(`${product.titleEn.split(" — ")[0]}-${product.modelCode}`),
       descriptionEn: product.descriptionEn,
       descriptionAr: product.descriptionAr,
       price: product.price,
       compareAtPrice: product.compareAtPrice ?? null,
-      images: productImagePaths(product.modelCode),
+      images: product.images,
       isFeatured: product.isFeatured ?? false,
       isActive: true,
       categoryId,
@@ -58,13 +61,14 @@ async function seedProducts(categoryIds: Map<string, string>) {
       create: { ...data, modelCode: product.modelCode, createdAt },
     });
 
-    for (const [size, stock] of Object.entries(product.stock)) {
-      const sku = `ARZ-${product.modelCode}-${size}`;
+    for (const { size, color, stock } of product.variants) {
+      const colorPart = color ? `-${slugify(color).toUpperCase().slice(0, 12)}` : "";
+      const sku = `ARZ-${product.modelCode}-${size}${colorPart}`;
       await db.productVariant.upsert({
         where: { sku },
         // Existing variants (and their stock) are left alone on re-seed.
         update: {},
-        create: { productId: row.id, size, color: null, sku, stock },
+        create: { productId: row.id, size, color: color ?? null, sku, stock },
       });
     }
   }

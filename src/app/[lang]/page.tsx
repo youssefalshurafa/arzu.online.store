@@ -34,6 +34,7 @@ export default async function HomePage() {
   const shopHref = localePath(locale, "/shop");
   const arrowClass = "h-4 w-4 rtl:rotate-180";
   const { hero, highlights } = content;
+  const shopCategories = categories.filter((c) => c.productCount > 0);
   const columns = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-2 lg:grid-cols-4"][highlights.items.length];
 
   return (
@@ -63,8 +64,8 @@ export default async function HomePage() {
               )}
             </div>
           </div>
-          <div className="relative aspect-4/3 overflow-hidden rounded-3xl bg-sand shadow-sm">
-            <ProductImage src={hero.image} alt="" fill preload sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+          <div className="relative aspect-4/5 w-full overflow-hidden rounded-3xl bg-sand shadow-sm md:max-w-md md:justify-self-end lg:max-w-lg">
+            <ProductImage src={hero.image} alt="" fill preload sizes="(min-width: 1024px) 32rem, (min-width: 768px) 28rem, 100vw" className="object-cover object-top" />
           </div>
         </div>
       </section>
@@ -92,11 +93,11 @@ export default async function HomePage() {
       )}
 
       {/* Categories */}
-      {categories.length > 0 && (
+      {shopCategories.length > 0 && (
         <section className="container-page mt-16">
           <h2 className="font-display text-3xl font-medium md:text-4xl">{dict.home.shopByCategory}</h2>
-          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {categories.map((category) => {
+          <div className={cn("mt-6 grid grid-cols-2 gap-4", shopCategories.length === 3 ? "sm:grid-cols-3" : "lg:grid-cols-4")}>
+            {shopCategories.map((category) => {
               const name = locale === "ar" ? category.nameAr : category.nameEn;
               return (
                 <Link

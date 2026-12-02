@@ -14,7 +14,7 @@ export const defaultSiteContent: SiteContent = {
     subtitle: { en: en.hero.subtitle, ar: ar.hero.subtitle },
     ctaLabel: { en: en.hero.cta, ar: ar.hero.cta },
     secondaryCtaLabel: { en: en.hero.secondaryCta, ar: ar.hero.secondaryCta },
-    image: "/images/hero.svg",
+    image: "/images/products/92848-1.jpg",
   },
   highlights: {
     items: [

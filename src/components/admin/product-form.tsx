@@ -7,7 +7,7 @@ import { saveProduct, type ProductFormState } from "@/actions/admin/products";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ProductImage } from "@/components/store/product-image";
-import { KIDS_SIZES, WOMEN_SIZES } from "@/lib/constants";
+import { PLUS_SIZES, REGULAR_SIZES } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
@@ -121,13 +121,13 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         <section className="space-y-4 rounded-2xl border border-line bg-surface p-5">
           <h2 className="font-semibold">Basics</h2>
           <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-            <Field label="Model code" htmlFor="modelCode" error={errors.modelCode} hint="5 digits, e.g. 92848">
+            <Field label="Model code" htmlFor="modelCode" error={errors.modelCode} hint="4 or 5 digits, e.g. 2701 or 92848">
               <Input
                 id="modelCode"
                 name="modelCode"
                 inputMode="numeric"
                 maxLength={5}
-                pattern="\d{5}"
+                pattern="\d{4,5}"
                 required
                 value={values.modelCode}
                 onChange={(e) => setValues((v) => ({ ...v, modelCode: e.target.value.replace(/\D/g, "").slice(0, 5) }))}
@@ -170,11 +170,11 @@ export function ProductForm({ categories, product }: ProductFormProps) {
               Sizes & stock <span className="ms-1 text-sm font-normal text-muted">({totalStock} pieces)</span>
             </h2>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={() => addSizes(WOMEN_SIZES.slice(0, 3))}>
-                + XL / 2XL / 3XL
+              <Button type="button" size="sm" variant="outline" onClick={() => addSizes(REGULAR_SIZES)}>
+                + S / M / L
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => addSizes(KIDS_SIZES)}>
-                + Kids sizes
+              <Button type="button" size="sm" variant="outline" onClick={() => addSizes(PLUS_SIZES)}>
+                + XL / 2XL / 3XL
               </Button>
               <Button
                 type="button"
@@ -189,7 +189,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
           {errors.variants && <p className="text-sm text-danger">{errors.variants}</p>}
           {variants.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-              No sizes yet. Add XL / 2XL / 3XL or kids sizes above.
+              No sizes yet. Add S / M / L or XL / 2XL / 3XL above.
             </p>
           ) : (
             <div className="overflow-x-auto">
