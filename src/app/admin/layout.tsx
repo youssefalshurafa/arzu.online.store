@@ -6,6 +6,7 @@ import "../globals.css";
 import { geist } from "../fonts";
 import { AdminNav, AdminNavLinks } from "@/components/admin/admin-nav";
 import { getSessionUser } from "@/lib/auth-guard";
+import { isSuperAdmin } from "@/lib/roles";
 import { signOutAction } from "@/actions/auth";
 
 export const metadata: Metadata = {
@@ -29,7 +30,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
                 </Link>
               </div>
               <Suspense fallback={<AdminNavLinks pathname={null} />}>
-                <AdminNav />
+                <AdminNavForUser />
               </Suspense>
               <div className="mt-auto hidden space-y-2 border-t border-line pt-4 lg:block">
                 <a href="/" target="_blank" className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted hover:text-ink">
@@ -46,6 +47,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       </body>
     </html>
   );
+}
+
+/** The "Admins" link is only shown to super admins (the page itself also checks). */
+async function AdminNavForUser() {
+  const user = await getSessionUser();
+  return <AdminNav showAdmins={isSuperAdmin(user?.role)} />;
 }
 
 async function AdminUser() {

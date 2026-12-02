@@ -13,6 +13,8 @@ datasource db {
 enum Role {
   CUSTOMER
   ADMIN
+  // Store owner: everything an ADMIN can do, plus inviting and removing admins.
+  SUPER_ADMIN
 }
 
 enum OrderStatus {
@@ -50,6 +52,7 @@ model User {
   role         Role      @default(CUSTOMER)
   addresses    Address[]
   orders       Order[]
+  invitesSent  AdminInvite[]
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
@@ -209,6 +212,22 @@ model Page {
   updatedAt    DateTime @updatedAt
 
   @@index([isPublished, sortOrder])
+}
+
+// Invitation to become an admin. Only a SHA-256 hash of the link's token is stored;
+// whoever holds the link (sent to the invitee) can accept it before it expires.
+model AdminInvite {
+  id          String    @id @default(cuid())
+  email       String
+  tokenHash   String    @unique
+  invitedById String?
+  invitedBy   User?     @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([email])
 }
 
 // Atomic counters (e.g. human-readable order numbers ARZ-10045)

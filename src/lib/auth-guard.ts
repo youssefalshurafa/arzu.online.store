@@ -1,34 +1,49 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { db } from "@/lib/db";
+import { isAdminRole, isSuperAdmin, type AppRole } from "@/lib/roles";
 
-export type SessionUser = { id: string; role: "CUSTOMER" | "ADMIN"; name?: string | null; email?: string | null };
+export type SessionUser = { id: string; role: AppRole; name: string | null; email: string };
 
-/** Current signed-in user, or null. Reads the request, so render it inside <Suspense>. */
-export async function getSessionUser(): Promise<SessionUser | null> {
+/**
+ * Current signed-in user, or null. The role is read from the database on every
+ * request (not from the login cookie), so promoting or removing an admin takes
+ * effect immediately. Reads the request, so render callers inside <Suspense>.
+ */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth();
-  if (!session?.user?.id) return null;
-  return {
-    id: session.user.id,
-    role: session.user.role,
-    name: session.user.name,
-    email: session.user.email,
-  };
-}
+  const id = session?.user?.id;
+  if (!id) return null;
+  const user = await db.user.findUnique({ where: { id }, select: { id: true, role: true, name: true, email: true } });
+  return user;
+});
 
-/** For admin pages: redirects to sign-in when not an admin. */
+/** For admin pages: redirects to sign-in, or to the store for non-admins. */
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login?callbackUrl=/admin");
-  if (user.role !== "ADMIN") redirect("/");
+  if (!isAdminRole(user.role)) redirect("/");
+  return user;
+}
+
+/** For pages only the store owner may open. */
+export async function requireSuperAdmin(): Promise<SessionUser> {
+  const user = await requireAdmin();
+  if (!isSuperAdmin(user.role)) redirect("/admin");
   return user;
 }
 
 /** For admin Server Actions: throws instead of redirecting. */
 export async function assertAdmin(): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user || user.role !== "ADMIN") {
-    throw new Error("Unauthorized");
-  }
+  if (!user || !isAdminRole(user.role)) throw new Error("Unauthorized");
+  return user;
+}
+
+export async function assertSuperAdmin(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user || !isSuperAdmin(user.role)) throw new Error("Unauthorized");
   return user;
 }

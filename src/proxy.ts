@@ -5,16 +5,17 @@ import { defaultLocale } from "./lib/i18n/config";
 
 const { auth } = NextAuth(authConfig);
 
-/** Optimistic admin check from the JWT; every admin page and action re-checks on the server. */
+/**
+ * Fast first filter: /admin requires a signed-in user. The admin role itself is
+ * checked against the database by every admin page and action (requireAdmin /
+ * assertAdmin), because the role inside the login cookie can be out of date
+ * right after an admin is invited or removed.
+ */
 const adminGuard = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
-  const user = req.auth?.user;
-  if (!user) {
+  if (!req.auth?.user) {
     const url = new URL("/login", req.nextUrl);
     url.searchParams.set("callbackUrl", req.nextUrl.pathname + req.nextUrl.search);
     return NextResponse.redirect(url);
-  }
-  if (user.role !== "ADMIN") {
-    return NextResponse.redirect(new URL("/", req.nextUrl));
   }
   return NextResponse.next();
 });

@@ -199,3 +199,21 @@ export async function getAllPages() {
 export async function getPageById(id: string) {
   return db.page.findUnique({ where: { id } });
 }
+
+export async function getAdmins() {
+  return db.user.findMany({
+    where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } },
+    orderBy: [{ role: "desc" }, { createdAt: "asc" }],
+    select: { id: true, name: true, email: true, role: true, createdAt: true },
+  });
+}
+
+export async function getPendingInvites() {
+  // connection(): "now" must be evaluated per request.
+  await connection();
+  return db.adminInvite.findMany({
+    where: { acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, email: true, expiresAt: true, createdAt: true, invitedBy: { select: { name: true, email: true } } },
+  });
+}

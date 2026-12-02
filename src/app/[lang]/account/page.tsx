@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { LayoutDashboard, LogOut } from "lucide-react";
 import { signOutAction } from "@/actions/auth";
 import { getSessionUser } from "@/lib/auth-guard";
+import { isAdminRole } from "@/lib/roles";
 import { getOrdersForUser } from "@/lib/data/orders";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath, type Locale } from "@/lib/i18n/config";
@@ -48,7 +49,7 @@ async function AccountContent({ locale, dict }: { locale: Locale; dict: Dictiona
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {user.role === "ADMIN" && (
+          {isAdminRole(user.role) && (
             <Link href="/admin" className={buttonClasses("primary", "sm")}>
               <LayoutDashboard className="h-4 w-4" /> {dict.account.adminDashboard}
             </Link>

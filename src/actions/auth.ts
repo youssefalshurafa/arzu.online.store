@@ -90,5 +90,7 @@ export async function googleSignInAction(formData: FormData) {
 
 export async function signOutAction(formData: FormData) {
   const locale = readLocale(formData);
-  await signOut({ redirectTo: localePath(locale, "/") });
+  const next = formData.get("callbackUrl");
+  const redirectTo = typeof next === "string" && next ? safeCallback(next, locale) : localePath(locale, "/");
+  await signOut({ redirectTo });
 }

@@ -1,6 +1,7 @@
 /**
- * Sets (or resets) the admin password from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD in .env.
- * Creates the admin account if it does not exist yet.
+ * Sets (or resets) the store owner's password from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
+ * in .env and makes that account a SUPER_ADMIN (can invite and remove admins).
+ * Creates the account if it does not exist yet (name from SEED_ADMIN_NAME).
  *
  * Run: npm run admin:password
  */
@@ -27,10 +28,10 @@ async function main() {
     const passwordHash = await bcrypt.hash(password, 12);
     await db.user.upsert({
       where: { email },
-      update: { passwordHash, role: "ADMIN" },
-      create: { email, name: "ARZU Admin", role: "ADMIN", passwordHash },
+      update: { passwordHash, role: "SUPER_ADMIN" },
+      create: { email, name: process.env.SEED_ADMIN_NAME?.trim() || "Store owner", role: "SUPER_ADMIN", passwordHash },
     });
-    console.log(`✓ Admin password updated for ${email}`);
+    console.log(`✓ Password set for super admin ${email}`);
   } finally {
     await db.$disconnect();
   }

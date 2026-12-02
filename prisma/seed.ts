@@ -111,10 +111,16 @@ async function seedAdmin() {
   }
   await db.user.upsert({
     where: { email },
-    update: { role: "ADMIN" },
-    create: { email, name: "ARZU Admin", role: "ADMIN", passwordHash: await bcrypt.hash(password, 12) },
+    // The store owner is the super admin (can invite and remove other admins).
+    update: { role: "SUPER_ADMIN" },
+    create: {
+      email,
+      name: process.env.SEED_ADMIN_NAME?.trim() || "Store owner",
+      role: "SUPER_ADMIN",
+      passwordHash: await bcrypt.hash(password, 12),
+    },
   });
-  console.log(`✓ admin user ${email}`);
+  console.log(`✓ super admin ${email}`);
 }
 
 async function seedCounter() {
