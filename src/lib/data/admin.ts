@@ -91,7 +91,7 @@ export async function getAdminProducts(filter: AdminProductFilter) {
         images: true,
         isActive: true,
         isFeatured: true,
-        category: { select: { nameEn: true } },
+        category: { select: { nameEn: true, parent: { select: { nameEn: true } } } },
         variants: { select: { id: true, size: true, color: true, stock: true } },
       },
     }),
@@ -114,11 +114,19 @@ export async function getAdminProduct(id: string) {
   return { ...product, variants: sortSizes(product.variants) };
 }
 
+/** All categories, each section followed by its subcategories. `label` reads e.g. "Kids › Boys". */
 export async function getAllCategories() {
-  return db.category.findMany({
+  const rows = await db.category.findMany({
     orderBy: [{ sortOrder: "asc" }, { nameEn: "asc" }],
-    include: { _count: { select: { products: true } } },
+    include: { _count: { select: { products: true, children: true } } },
   });
+  const ids = new Set(rows.map((r) => r.id));
+  return rows
+    .filter((r) => !r.parentId || !ids.has(r.parentId))
+    .flatMap((section) => [
+      { ...section, label: section.nameEn },
+      ...rows.filter((r) => r.parentId === section.id).map((child) => ({ ...child, label: `${section.nameEn} › ${child.nameEn}` })),
+    ]);
 }
 
 export type AdminOrderFilter = { status?: OrderStatus; q?: string; page?: number };

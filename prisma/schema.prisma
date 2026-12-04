@@ -72,16 +72,23 @@ model Address {
   @@index([userId])
 }
 
+// A category is either a top-level section (e.g. "Kids") or one level below it
+// (e.g. "Boys", "Girls"). A section's page also lists its subcategories' products.
 model Category {
-  id        String    @id @default(cuid())
+  id        String     @id @default(cuid())
   nameEn    String
   nameAr    String
-  slug      String    @unique
-  sizeGuide SizeGuide @default(WOMEN_PLUS)
-  sortOrder Int       @default(0)
+  slug      String     @unique
+  sizeGuide SizeGuide  @default(WOMEN_PLUS)
+  sortOrder Int        @default(0)
+  parentId  String?
+  parent    Category?  @relation("Subcategories", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("Subcategories")
   products  Product[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([parentId])
 }
 
 model Product {

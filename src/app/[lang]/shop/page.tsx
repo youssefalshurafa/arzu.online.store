@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAvailableSizes, getCategories, searchProducts, type ShopQuery, type ShopSort } from "@/lib/data/catalog";
+import { categoryTree, getAvailableSizes, getCategories, searchProducts, type ShopQuery, type ShopSort } from "@/lib/data/catalog";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath, type Locale } from "@/lib/i18n/config";
 import { plural, t } from "@/lib/i18n/interpolate";
 import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-grid";
 import { ShopFilters, SortSelect } from "@/components/store/shop-filters";
 import { buttonClasses } from "@/components/ui/button";
-import { toLatinDigits } from "@/lib/utils";
+import { cn, toLatinDigits } from "@/lib/utils";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -86,14 +86,13 @@ async function ShopResults({
   const [result, categories, sizes] = await Promise.all([searchProducts(query), getCategories(), getAvailableSizes()]);
   const action = localePath(locale, "/shop");
 
+  const name = (c: { nameEn: string; nameAr: string }) => (locale === "ar" ? c.nameAr : c.nameEn);
+  const tree = categoryTree(categories);
   const activeCategory = categories.find((c) => c.slug === query.category);
-  const heading = query.q
-    ? t(dict.shop.searchResultsFor, { query: query.q })
-    : activeCategory
-      ? locale === "ar"
-        ? activeCategory.nameAr
-        : activeCategory.nameEn
-      : dict.shop.title;
+  const heading = query.q ? t(dict.shop.searchResultsFor, { query: query.q }) : activeCategory ? name(activeCategory) : dict.shop.title;
+  // In a section with subcategories (Kids → Boys, Girls), show them as tabs under the heading.
+  const section = activeCategory && tree.find((c) => c.id === (activeCategory.parentId ?? activeCategory.id));
+  const sectionTabs = section && section.children.length > 0 ? [section, ...section.children] : [];
 
   const pageHref = (page: number) => {
     const params = new URLSearchParams();
@@ -111,16 +110,41 @@ async function ShopResults({
   return (
     <>
       <h1 className="font-display text-4xl font-medium">{heading}</h1>
+      {sectionTabs.length > 0 && (
+        <nav className="mt-5 flex flex-wrap gap-2" aria-label={name(sectionTabs[0])}>
+          {sectionTabs.map((tab) => {
+            const params = new URLSearchParams({ category: tab.slug });
+            if (query.q) params.set("q", query.q);
+            const current = tab.slug === query.category;
+            return (
+              <Link
+                key={tab.id}
+                href={`${action}?${params}`}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "rounded-full border px-4 py-1.5 text-sm transition-colors",
+                  current ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                )}
+              >
+                {name(tab)}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
       <div className="mt-8 lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
         <aside className="mb-6 lg:mb-0">
           <ShopFilters
             key={pageHref(1)}
             action={action}
-            categories={categories.map((c) => ({
-              slug: c.slug,
-              name: locale === "ar" ? c.nameAr : c.nameEn,
-              count: c.productCount,
-            }))}
+            categories={tree.flatMap((c) =>
+              [c, ...c.children].map((item) => ({
+                slug: item.slug,
+                name: name(item),
+                count: item.productCount,
+                isSubcategory: item !== c,
+              })),
+            )}
             sizes={sizes}
             current={query}
           />

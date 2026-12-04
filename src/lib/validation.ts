@@ -144,4 +144,5 @@ export const categorySchema = z.object({
   slug: trimmed(80).optional().transform((v) => v || ""),
   sizeGuide: z.enum(["WOMEN_PLUS", "KIDS"]),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  parentId: z.string().trim().optional().transform((v) => v || null),
 });

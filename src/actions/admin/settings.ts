@@ -61,6 +61,7 @@ export async function saveCategory(_prev: SimpleFormState, formData: FormData): 
     slug: formData.get("slug") ?? "",
     sizeGuide: formData.get("sizeGuide") ?? "WOMEN_PLUS",
     sortOrder: formData.get("sortOrder") ?? 0,
+    parentId: String(formData.get("parentId") ?? ""),
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -70,6 +71,17 @@ export async function saveCategory(_prev: SimpleFormState, formData: FormData): 
 
   const { id, ...rest } = parsed.data;
   const data = { ...rest, slug: slugify(rest.slug || rest.nameEn) };
+
+  // One level of subcategories: the parent must be a top-level category, and a category
+  // that has subcategories of its own stays top-level.
+  if (data.parentId) {
+    const parent = await db.category.findUnique({ where: { id: data.parentId }, select: { id: true, parentId: true } });
+    if (!parent || parent.id === id) return { fieldErrors: { parentId: "Choose another parent category" } };
+    if (parent.parentId) return { fieldErrors: { parentId: "A subcategory can't have subcategories of its own" } };
+    if (id && (await db.category.count({ where: { parentId: id } })) > 0) {
+      return { fieldErrors: { parentId: "This category has subcategories, so it must stay top-level" } };
+    }
+  }
 
   try {
     if (id) await db.category.update({ where: { id }, data });
@@ -92,6 +104,8 @@ export async function deleteCategory(categoryId: string): Promise<SimpleFormStat
   await assertAdmin();
   const count = await db.product.count({ where: { categoryId } });
   if (count > 0) return { error: `Move or delete its ${count} product(s) first.` };
+  const subcategories = await db.category.count({ where: { parentId: categoryId } });
+  if (subcategories > 0) return { error: `Move or delete its ${subcategories} subcategory(ies) first.` };
   await db.category.delete({ where: { id: categoryId } });
   updateTag(TAGS.categories);
   refresh();

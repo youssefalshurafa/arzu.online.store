@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Mail, MessageCircle, Phone } from "lucide-react";
-import { getCategories } from "@/lib/data/catalog";
+import { categoryTree, getCategories } from "@/lib/data/catalog";
 import { getFooterPages, getSiteContent } from "@/lib/content/queries";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath } from "@/lib/i18n/config";
@@ -34,11 +34,22 @@ export async function Footer() {
         <div>
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-ink">{dict.footer.shop}</h3>
           <ul className="space-y-2 text-sm text-muted">
-            {categories.map((category) => (
+            {categoryTree(categories).map((category) => (
               <li key={category.id}>
                 <Link href={localePath(locale, `/shop?category=${category.slug}`)} className="hover:text-ink">
                   {locale === "ar" ? category.nameAr : category.nameEn}
                 </Link>
+                {category.children.length > 0 && (
+                  <ul className="mt-2 space-y-2 border-s border-line ps-3">
+                    {category.children.map((child) => (
+                      <li key={child.id}>
+                        <Link href={localePath(locale, `/shop?category=${child.slug}`)} className="hover:text-ink">
+                          {locale === "ar" ? child.nameAr : child.nameEn}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

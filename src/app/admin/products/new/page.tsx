@@ -26,7 +26,7 @@ export default async function NewProductPage() {
           Create a category first in <Link href="/admin/categories" className="underline">Categories</Link>.
         </p>
       ) : (
-        <ProductForm categories={categories.map((c) => ({ id: c.id, nameEn: c.nameEn }))} />
+        <ProductForm categories={categories.map((c) => ({ id: c.id, nameEn: c.label }))} />
       )}
     </>
   );

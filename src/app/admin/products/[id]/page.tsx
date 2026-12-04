@@ -44,7 +44,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
       )}
       <ProductForm
         key={product.id}
-        categories={categories.map((c) => ({ id: c.id, nameEn: c.nameEn }))}
+        categories={categories.map((c) => ({ id: c.id, nameEn: c.label }))}
         product={{
           id: product.id,
           modelCode: product.modelCode,

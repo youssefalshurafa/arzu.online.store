@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Banknote, Gift, Heart, RotateCcw, ShieldCheck, Shirt, Sparkles, Truck, type LucideIcon } from "lucide-react";
-import { getCategories, getFeaturedProducts, getNewArrivals } from "@/lib/data/catalog";
+import { categoryTree, getCategories, getFeaturedProducts, getNewArrivals } from "@/lib/data/catalog";
 import { getSiteContent } from "@/lib/content/queries";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath } from "@/lib/i18n/config";
@@ -34,7 +34,8 @@ export default async function HomePage() {
   const shopHref = localePath(locale, "/shop");
   const arrowClass = "h-4 w-4 rtl:rotate-180";
   const { hero, highlights } = content;
-  const shopCategories = categories.filter((c) => c.productCount > 0);
+  // One tile per section (Kids covers Boys and Girls).
+  const shopCategories = categoryTree(categories).filter((c) => c.productCount > 0);
   const columns = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-2 lg:grid-cols-4"][highlights.items.length];
 
   return (

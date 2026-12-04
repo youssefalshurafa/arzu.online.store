@@ -14,7 +14,7 @@ Requirements: Node.js 20+ and a PostgreSQL database (a free [Neon](https://neon.
 npm install                      # also runs `prisma generate`
 cp .env.example .env             # then fill in the values (see below)
 npm run db:migrate               # creates the tables
-npm run db:seed                  # ARZU catalogue (21 products), 27 governorates, pages, admin user
+npm run db:seed                  # ARZU catalogue (32 products), 27 governorates, pages, admin user
 npm run dev                      # http://localhost:3000
 ```
 
@@ -58,7 +58,7 @@ npm run dev                      # http://localhost:3000
 - **Overview:** revenue (excluding cancelled orders), pending orders, low-stock sizes with inline restocking, recent orders.
 - **Orders:** filter by status, search by order number / name / phone, open an order to see the address and notes, call or WhatsApp the customer, change the status and mark payment as received.
 - **Products:** create and edit products (model code, English/Arabic text, prices, image URLs, sizes and stock), hide/show and feature them.
-- **Categories:** names and size-guide type.
+- **Categories:** names, size-guide type and an optional parent. A category with a parent is a subcategory: *Kids* has *Boys* and *Girls*, shown as a dropdown in the menu and as tabs on the Kids page, and the Kids page lists the products of both. Products go in the subcategory (e.g. *Boys*).
 - **Shipping zones:** choose the **shipping rate** — a **fixed rate** (one fee for all of Egypt; 0 = free shipping) or **by location** (each governorate's own fee) — and set each governorate's fee, delivery days and whether you deliver there. Customers always pick their governorate for the address; orders keep the fee they were charged.
 - **Site content:** announcement bar (on/off), home-page hero (texts, buttons, image), highlights row (up to 4, with icons), footer tagline, WhatsApp number, phone, email and social links, and the title/description used by search engines and link previews — all in English and Arabic. Each section saves separately and is live immediately.
 - **Pages:** information pages such as *Shipping & delivery*, *Exchange policy* and *About ARZU* (three are created by the seed). Published pages are served at `/pages/<slug>` (Arabic: `/ar/pages/<slug>`) and can be linked in the footer. Text format: a blank line starts a new paragraph, `## ` starts a heading, `- ` starts a bullet point.

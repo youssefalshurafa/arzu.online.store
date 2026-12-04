@@ -88,17 +88,37 @@ export function ShippingZoneRow({ zone, feeInactive = false }: { zone: Zone; fee
   );
 }
 
-type CategoryValues = { id?: string; nameEn: string; nameAr: string; slug: string; sizeGuide: "WOMEN_PLUS" | "KIDS"; sortOrder: number };
+type CategoryValues = {
+  id?: string;
+  nameEn: string;
+  nameAr: string;
+  slug: string;
+  sizeGuide: "WOMEN_PLUS" | "KIDS";
+  sortOrder: number;
+  /** "" = top level */
+  parentId: string;
+};
 
-export function CategoryForm({ category, productCount = 0 }: { category?: CategoryValues; productCount?: number }) {
+const emptyCategory: CategoryValues = { nameEn: "", nameAr: "", slug: "", sizeGuide: "WOMEN_PLUS", sortOrder: 0, parentId: "" };
+
+export function CategoryForm({
+  category,
+  parents,
+  productCount = 0,
+  subcategoryCount = 0,
+}: {
+  category?: CategoryValues;
+  /** Top-level categories this one can be placed under. */
+  parents: { id: string; nameEn: string }[];
+  productCount?: number;
+  subcategoryCount?: number;
+}) {
   const [state, action, pending] = useActionState(saveCategory, empty);
   const [deleteState, deleteAction, deleting] = useActionState(
     category?.id ? deleteCategory.bind(null, category.id) : async () => empty,
     empty,
   );
-  const [values, setValues] = useState<CategoryValues>(
-    category ?? { nameEn: "", nameAr: "", slug: "", sizeGuide: "WOMEN_PLUS", sortOrder: 0 },
-  );
+  const [values, setValues] = useState<CategoryValues>(category ?? emptyCategory);
   const errors = state.fieldErrors ?? {};
   const set = (field: keyof CategoryValues) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [field]: e.target.value }));
 
@@ -106,14 +126,14 @@ export function CategoryForm({ category, productCount = 0 }: { category?: Catego
   const [lastSaved, setLastSaved] = useState<number | undefined>(undefined);
   if (!category && state.savedAt && state.savedAt !== lastSaved) {
     setLastSaved(state.savedAt);
-    setValues({ nameEn: "", nameAr: "", slug: "", sizeGuide: "WOMEN_PLUS", sortOrder: 0 });
+    setValues(emptyCategory);
   }
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-4">
       <form
         {...actionFormProps(action)}
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_10rem_5rem_auto] lg:items-end"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_10rem_10rem_5rem_auto] xl:items-end"
       >
         {category?.id && <input type="hidden" name="id" value={category.id} />}
         <label className="space-y-1 text-xs text-muted">
@@ -127,6 +147,25 @@ export function CategoryForm({ category, productCount = 0 }: { category?: Catego
         <label className="space-y-1 text-xs text-muted">
           Slug
           <Input name="slug" value={values.slug} onChange={set("slug")} placeholder="auto from English name" invalid={Boolean(errors.slug)} />
+        </label>
+        <label className="space-y-1 text-xs text-muted">
+          Parent
+          {/* A category with subcategories stays top-level (one level of nesting). */}
+          <Select
+            name="parentId"
+            value={values.parentId}
+            onChange={set("parentId")}
+            disabled={subcategoryCount > 0}
+            title={subcategoryCount > 0 ? "Has subcategories, so it stays top-level" : undefined}
+            invalid={Boolean(errors.parentId)}
+          >
+            <option value="">None (top level)</option>
+            {parents.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nameEn}
+              </option>
+            ))}
+          </Select>
         </label>
         <label className="space-y-1 text-xs text-muted">
           Size guide
@@ -151,7 +190,9 @@ export function CategoryForm({ category, productCount = 0 }: { category?: Catego
           <span className="text-danger">{Object.values(errors).join(" · ")}</span>
           {category?.id && (
             <form action={deleteAction} className="flex items-center gap-2">
-              <span className="text-muted">{productCount} products</span>
+              <span className="text-muted">
+                {productCount} products{subcategoryCount > 0 ? ` · ${subcategoryCount} subcategories` : ""}
+              </span>
               <button
                 type="submit"
                 disabled={deleting}

@@ -122,7 +122,10 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                     </div>
                   </div>
                 </td>
-                <td className={tableClasses.td}>{product.category.nameEn}</td>
+                <td className={tableClasses.td}>
+                  {product.category.parent ? `${product.category.parent.nameEn} › ` : ""}
+                  {product.category.nameEn}
+                </td>
                 <td className={tableClasses.td}>
                   {formatEGP(product.price)}
                   {product.compareAtPrice && <p className="text-xs text-muted line-through">{formatEGP(product.compareAtPrice)}</p>}

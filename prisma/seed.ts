@@ -21,12 +21,15 @@ function slugify(input: string) {
 
 async function seedCategories() {
   const ids = new Map<string, string>();
-  for (const category of categories) {
+  // Sections are listed before their subcategories, so a parent's id is always known here.
+  for (const { parent, ...category } of categories) {
+    const parentId = parent ? ids.get(parent) : null;
+    if (parent && !parentId) throw new Error(`Category ${category.slug}: parent ${parent} must be listed first`);
     const row = await db.category.upsert({
       where: { slug: category.slug },
       // Add-only: never overwrite edits made in the admin.
       update: {},
-      create: category,
+      create: { ...category, parentId },
     });
     ids.set(category.slug, row.id);
   }

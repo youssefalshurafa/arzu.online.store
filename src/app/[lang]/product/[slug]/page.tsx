@@ -103,6 +103,14 @@ async function ProductContent({
           {dict.nav.home}
         </Link>
         <span aria-hidden>/</span>
+        {product.category.parent && (
+          <>
+            <Link href={localePath(locale, `/shop?category=${product.category.parent.slug}`)} className="hover:text-ink">
+              {locale === "ar" ? product.category.parent.nameAr : product.category.parent.nameEn}
+            </Link>
+            <span aria-hidden>/</span>
+          </>
+        )}
         <Link href={localePath(locale, `/shop?category=${product.category.slug}`)} className="hover:text-ink">
           {categoryName}
         </Link>

@@ -25,10 +25,14 @@ export type ProductCardData = {
   variants: CardVariant[];
 };
 
-export type ProductDetail = ProductCardData & {
+export type CategoryRef = { slug: string; nameEn: string; nameAr: string };
+
+export type ProductDetail = Omit<ProductCardData, "category"> & {
   descriptionEn: string;
   descriptionAr: string;
   categoryId: string;
+  /** `parent` is the section (e.g. Kids) when the product is in a subcategory (e.g. Boys). */
+  category: CategoryRef & { parent: CategoryRef | null };
   sizeGuide: SizeGuide;
 };
 
@@ -38,9 +42,14 @@ export type CategorySummary = {
   nameEn: string;
   nameAr: string;
   sizeGuide: SizeGuide;
+  /** Set on subcategories (Boys, Girls) to their section's id (Kids). */
+  parentId: string | null;
+  /** Active products in the category, including its subcategories' products. */
   productCount: number;
   coverImage: string | null;
 };
+
+export type CategoryNode = CategorySummary & { children: CategorySummary[] };
 
 export type ShippingZoneOption = {
   id: string;
@@ -109,6 +118,7 @@ export async function getCategories(): Promise<CategorySummary[]> {
       nameEn: true,
       nameAr: true,
       sizeGuide: true,
+      parentId: true,
       _count: { select: { products: { where: activeProduct } } },
       products: {
         where: activeProduct,
@@ -119,11 +129,29 @@ export async function getCategories(): Promise<CategorySummary[]> {
     },
   });
 
-  return categories.map(({ _count, products, ...category }) => ({
+  const own = categories.map(({ _count, products, ...category }) => ({
     ...category,
     productCount: _count.products,
     coverImage: products[0]?.images[0] ?? null,
   }));
+
+  // A section also counts (and can borrow its cover from) its subcategories.
+  return own.map((category) => {
+    const children = own.filter((c) => c.parentId === category.id);
+    return {
+      ...category,
+      productCount: category.productCount + children.reduce((sum, c) => sum + c.productCount, 0),
+      coverImage: category.coverImage ?? children.find((c) => c.coverImage)?.coverImage ?? null,
+    };
+  });
+}
+
+/** Top-level categories with their subcategories, keeping the sort order. */
+export function categoryTree(categories: CategorySummary[]): CategoryNode[] {
+  const ids = new Set(categories.map((c) => c.id));
+  return categories
+    .filter((c) => !c.parentId || !ids.has(c.parentId))
+    .map((c) => ({ ...c, children: categories.filter((child) => child.parentId === c.id) }));
 }
 
 export async function getFeaturedProducts(limit = 8): Promise<ProductCardData[]> {
@@ -166,7 +194,15 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
       descriptionEn: true,
       descriptionAr: true,
       categoryId: true,
-      category: { select: { slug: true, nameEn: true, nameAr: true, sizeGuide: true } },
+      category: {
+        select: {
+          slug: true,
+          nameEn: true,
+          nameAr: true,
+          sizeGuide: true,
+          parent: { select: { slug: true, nameEn: true, nameAr: true } },
+        },
+      },
     },
   });
   if (!row) return null;
@@ -175,7 +211,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
   return {
     ...rest,
     variants: sortSizes(rest.variants),
-    category: { slug: category.slug, nameEn: category.nameEn, nameAr: category.nameAr },
+    category: { slug: category.slug, nameEn: category.nameEn, nameAr: category.nameAr, parent: category.parent },
     sizeGuide: category.sizeGuide,
   };
 }
@@ -220,17 +256,23 @@ export async function searchProducts(query: ShopQuery): Promise<ShopResult> {
   const q = query.q?.trim();
   if (q) {
     const digits = q.replace(/^#/, "");
+    const named: Prisma.CategoryWhereInput = {
+      OR: [{ nameEn: { contains: q, mode: "insensitive" } }, { nameAr: { contains: q, mode: "insensitive" } }],
+    };
     and.push({
       OR: [
         { modelCode: { startsWith: digits } },
         { titleEn: { contains: q, mode: "insensitive" } },
         { titleAr: { contains: q, mode: "insensitive" } },
-        { category: { nameEn: { contains: q, mode: "insensitive" } } },
+        { category: { OR: [named, { parent: named }] } },
       ],
     });
   }
 
-  if (query.category) and.push({ category: { slug: query.category } });
+  // A section (e.g. Kids) includes its subcategories' products.
+  if (query.category) {
+    and.push({ category: { OR: [{ slug: query.category }, { parent: { slug: query.category } }] } });
+  }
 
   if (query.sizes && query.sizes.length > 0) {
     and.push({ variants: { some: { size: { in: query.sizes }, stock: { gt: 0 } } } });

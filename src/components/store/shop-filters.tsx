@@ -12,7 +12,8 @@ export const SHOP_FORM_ID = "shop-filters";
 
 type ShopFiltersProps = {
   action: string;
-  categories: { slug: string; name: string; count: number }[];
+  /** In display order; subcategories follow their section and are indented. */
+  categories: { slug: string; name: string; count: number; isSubcategory?: boolean }[];
   sizes: string[];
   current: { q?: string; category?: string; sizes: string[]; minPrice?: number; maxPrice?: number; sort: ShopSort };
 };
@@ -79,7 +80,10 @@ export function ShopFilters({ action, categories, sizes, current }: ShopFiltersP
             {categories.map((category) => (
               <label
                 key={category.slug}
-                className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-sand"
+                className={cn(
+                  "flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-sand",
+                  category.isSubcategory && "ms-5",
+                )}
               >
                 <input
                   type="radio"

@@ -1,21 +1,28 @@
 import Link from "next/link";
 import Form from "next/form";
 import { Search, UserRound } from "lucide-react";
-import { getCategories } from "@/lib/data/catalog";
+import { categoryTree, getCategories } from "@/lib/data/catalog";
 import { getSiteContent } from "@/lib/content/queries";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath } from "@/lib/i18n/config";
 import { CartButton } from "./cart-button";
 import { LanguageSwitcher } from "./language-switcher";
 import { MobileMenu } from "./mobile-menu";
+import { NavDropdown } from "./nav-dropdown";
 
 export async function Header() {
   const locale = await getLocale();
   const [dict, categories, content] = await Promise.all([getDictionary(locale), getCategories(), getSiteContent()]);
   const announcement = content.announcement.enabled ? content.announcement.text[locale] : "";
-  const navCategories = categories
+  const name = (c: { nameEn: string; nameAr: string }) => (locale === "ar" ? c.nameAr : c.nameEn);
+  const navCategories = categoryTree(categories)
     .filter((c) => c.productCount > 0)
-    .map((c) => ({ slug: c.slug, name: locale === "ar" ? c.nameAr : c.nameEn }));
+    .map((c) => ({
+      slug: c.slug,
+      name: name(c),
+      children: c.children.filter((child) => child.productCount > 0).map((child) => ({ slug: child.slug, name: name(child) })),
+    }));
+  const categoryHref = (slug: string) => localePath(locale, `/shop?category=${slug}`);
   const navLinkClass = "whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-sand hover:text-ink";
 
   return (
@@ -67,13 +74,23 @@ export async function Header() {
                 {dict.nav.allProducts}
               </Link>
             </li>
-            {navCategories.map((category) => (
-              <li key={category.slug}>
-                <Link href={localePath(locale, `/shop?category=${category.slug}`)} className={navLinkClass}>
-                  {category.name}
-                </Link>
-              </li>
-            ))}
+            {navCategories.map((category) =>
+              category.children.length === 0 ? (
+                <li key={category.slug}>
+                  <Link href={categoryHref(category.slug)} className={navLinkClass}>
+                    {category.name}
+                  </Link>
+                </li>
+              ) : (
+                <NavDropdown
+                  key={category.slug}
+                  label={category.name}
+                  href={categoryHref(category.slug)}
+                  items={category.children.map((child) => ({ href: categoryHref(child.slug), label: child.name }))}
+                  linkClassName={navLinkClass}
+                />
+              ),
+            )}
             <li>
               <Link href={localePath(locale, "/track")} className={navLinkClass}>
                 {dict.nav.trackOrder}

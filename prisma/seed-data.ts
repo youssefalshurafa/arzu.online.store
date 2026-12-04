@@ -6,6 +6,8 @@ export type SeedCategory = {
   nameAr: string;
   sizeGuide: "WOMEN_PLUS" | "KIDS";
   sortOrder: number;
+  /** Slug of the section this category belongs to (one level only), listed earlier in `categories`. */
+  parent?: string;
 };
 
 export type SeedVariant = { size: string; color?: string; stock: number };
@@ -30,6 +32,9 @@ export const categories: SeedCategory[] = [
   { slug: "plus-size-fleece-sets", nameEn: "Plus-Size Fleece Sets", nameAr: "أطقم فليس مقاسات كبيرة", sizeGuide: "WOMEN_PLUS", sortOrder: 1 },
   { slug: "plus-size-tracksuits", nameEn: "Plus-Size Tracksuits", nameAr: "تريننجات مقاسات كبيرة", sizeGuide: "WOMEN_PLUS", sortOrder: 2 },
   { slug: "fleece-pyjama-sets", nameEn: "Fleece Pyjama Sets", nameAr: "بيجامات فليس", sizeGuide: "WOMEN_PLUS", sortOrder: 3 },
+  { slug: "kids", nameEn: "Kids", nameAr: "أطفال", sizeGuide: "KIDS", sortOrder: 4 },
+  { slug: "boys", nameEn: "Boys", nameAr: "ولادي", sizeGuide: "KIDS", sortOrder: 1, parent: "kids" },
+  { slug: "girls", nameEn: "Girls", nameAr: "بناتي", sizeGuide: "KIDS", sortOrder: 2, parent: "kids" },
 ];
 
 const STOCK_PER_SIZE = 10;
@@ -321,7 +326,115 @@ const plusTracksuits: SeedProduct[] = [
   descriptionAr: p.descriptionAr + PLUS_NOTE_AR,
 }));
 
-export const products: SeedProduct[] = [...plusFleece, ...plusTracksuits, ...fleecePyjamas];
+// Kids fleece pyjama sets — EGP 550, size 10 years only for now.
+// Photos: public/images/Real Products/kids. Model codes 31xx (boys) and 32xx (girls) are
+// placeholders until the real ones are known. Four designs are photographed on both a boy
+// and a girl, so they're listed in each subcategory, each with its own stock.
+const KIDS_SIZES = ["10Y"];
+const KIDS_NOTE_EN = "\n\nCurrently available in size 10 years (10Y).";
+const KIDS_NOTE_AR = "\n\nمتوفر حالياً بمقاس 10 سنين (10Y).";
+
+const bunny = {
+  titleEn: "Bunny Hooded Fleece Pyjama Set — Sky Blue & Grey",
+  titleAr: "طقم بيجامة فليس بكابيشون وأبليك الأرنب — لبني ورمادي",
+  descriptionEn:
+    "A super-soft plush-fleece hoodie in sky blue with a grey front panel and a sweet bunny appliqué dreaming of ice cream. It comes with matching sky-blue joggers with cuffed ankles — warm and cosy for winter nights.",
+  descriptionAr:
+    "هودي فليس ناعم جداً لونه لبني بصدر رمادي، وعليه أبليك أرنب لطيف بيحلم بآيس كريم. ومعاه بنطلون جوجر لبني بأستيك عند الرجل — دافي ومريح لليالي الشتا.",
+};
+const colourBlockZip = {
+  titleEn: "Colour-Block Zip-Up Fleece Set — White, Yellow & Brown",
+  titleAr: "طقم فليس بسوستة وكابيشون ألوان متداخلة — أبيض وأصفر وبني",
+  descriptionEn:
+    "A hooded full-zip plush-fleece jacket colour-blocked in white, sunny yellow and chocolate brown, with front pockets. Matching brown joggers with cuffed ankles complete the set.",
+  descriptionAr:
+    "جاكيت فليس بكابيشون وسوستة كاملة بألوان متداخلة أبيض وأصفر وبني شوكولاتة، وفيه جيوب من قدام. ومعاه بنطلون جوجر بني بأستيك عند الرجل.",
+};
+const googlyEyes = {
+  titleEn: "Googly-Eyes Hooded Fleece Pyjama Set — Lime & Beige",
+  titleAr: "طقم بيجامة فليس بكابيشون ووش ضاحك — ليموني وبيج",
+  descriptionEn:
+    "A fun lime-green plush-fleece hoodie with a big googly-eyed smiley face, a beige hood, beige shoulder panels and a kangaroo pocket. Paired with matching lime joggers for a playful, cosy look.",
+  descriptionAr:
+    "هودي فليس ليموني عليه وش ضاحك بعيون كبيرة، بكابيشون وكتف بيج وجيب كانجارو. ومعاه بنطلون جوجر ليموني — طقم مرح ودافي.",
+};
+const gamer = {
+  titleEn: "Gamer Hooded Fleece Pyjama Set — Royal Blue",
+  titleAr: "طقم بيجامة فليس بكابيشون وطبعة جيمر — أزرق ملكي",
+  descriptionEn:
+    "A royal-blue plush-fleece hoodie with a colourful embroidered game character and lettering on the chest, paired with matching royal-blue joggers with cuffed ankles.",
+  descriptionAr:
+    "هودي فليس أزرق ملكي عليه تطريز ملون لشخصية جيم وكتابة على الصدر، ومعاه بنطلون جوجر أزرق ملكي بأستيك عند الرجل.",
+};
+
+const boys: Omit<SeedProduct, "category" | "price" | "variants" | "ageDays">[] = [
+  { modelCode: "3101", ...bunny, images: [photo("3101")] },
+  {
+    modelCode: "3102",
+    titleEn: "Pixel Game Fleece Pyjama Set — Forest Green",
+    titleAr: "طقم بيجامة فليس بطبعة جيم بكسل — أخضر غامق",
+    descriptionEn:
+      "For little gamers: a forest-green plush-fleece crew-neck top with an embroidered pixel-art game face and lettering, paired with matching green joggers with cuffed ankles. Soft, warm and easy to move in.",
+    descriptionAr:
+      "لعشاق الجيمز: بلوزة فليس خضرا غامق برقبة دايرة وعليها تطريز وش جيم بكسل وكتابة، ومعاها بنطلون جوجر أخضر بأستيك عند الرجل. ناعمة ودافية ومريحة في الحركة.",
+    images: [photo("3102")],
+  },
+  { modelCode: "3103", ...colourBlockZip, images: [photo("3103")] },
+  { modelCode: "3104", ...googlyEyes, images: [photo("3104")] },
+  { modelCode: "3105", ...gamer, images: [photo("3105")] },
+];
+
+const girls: Omit<SeedProduct, "category" | "price" | "variants" | "ageDays">[] = [
+  { modelCode: "3201", ...bunny, images: [photo("3201")] },
+  { modelCode: "3202", ...colourBlockZip, images: [photo("3202")] },
+  { modelCode: "3203", ...googlyEyes, images: [photo("3203")] },
+  { modelCode: "3204", ...gamer, images: [photo("3204")] },
+  {
+    modelCode: "3205",
+    titleEn: "Honey Bear Fleece Pyjama Set — White & Royal Blue",
+    titleAr: "طقم بيجامة فليس بأبليك الدبدوب — أبيض وأزرق ملكي",
+    descriptionEn:
+      "A snow-white plush-fleece top with royal-blue shoulders and cuffs and a cuddly honey-bear appliqué, paired with matching royal-blue joggers with cuffed ankles. Soft, bright and super cosy.",
+    descriptionAr:
+      "بلوزة فليس بيضا بكتف وأساور أزرق ملكي وعليها أبليك دبدوب العسل، ومعاها بنطلون جوجر أزرق ملكي بأستيك عند الرجل. ناعمة ومبهجة ودافية جداً.",
+    images: [photo("3205")],
+  },
+  {
+    modelCode: "3206",
+    titleEn: "Critter Patch Fleece Pyjama Set — Berry & White",
+    titleAr: "طقم بيجامة فليس بأبليك صغير — توتي وأبيض",
+    descriptionEn:
+      "A berry-pink plush-fleece top with a white collar and yoke and one contrast white sleeve, finished with a cute little critter patch on the chest. Paired with matching berry joggers with cuffed ankles.",
+    descriptionAr:
+      "بلوزة فليس لون توتي بياقة وكتف أبيض وكم واحد أبيض، وعليها أبليك صغير لطيف على الصدر. ومعاها بنطلون جوجر توتي بأستيك عند الرجل.",
+    images: [photo("3206")],
+  },
+];
+
+const kidsProduct = (category: "boys" | "girls", prefixEn: string, prefixAr: string) =>
+  (p: (typeof boys)[number]): SeedProduct => ({
+    ...p,
+    category,
+    titleEn: `${prefixEn} ${p.titleEn}`,
+    // "طقم بيجامة فليس …" → "طقم بيجامة فليس ولادي …"
+    titleAr: p.titleAr.replace(/^(طقم (?:بيجامة )?فليس)/, `$1 ${prefixAr}`),
+    descriptionEn: p.descriptionEn + KIDS_NOTE_EN,
+    descriptionAr: p.descriptionAr + KIDS_NOTE_AR,
+    price: 550,
+    variants: sizes(KIDS_SIZES),
+    ageDays: 0,
+  });
+
+// The newest arrivals: alternate boys and girls so "New arrivals" shows both.
+const kidsBoys = boys.map(kidsProduct("boys", "Boys'", "ولادي"));
+const kidsGirls = girls.map(kidsProduct("girls", "Girls'", "بناتي"));
+const kids: SeedProduct[] = Array.from({ length: Math.max(kidsBoys.length, kidsGirls.length) }, (_, i) => [kidsGirls[i], kidsBoys[i]])
+  .flat()
+  .filter((p): p is SeedProduct => Boolean(p))
+  // Minutes apart, newest first.
+  .map((p, i) => ({ ...p, ageDays: i / (24 * 60) }));
+
+export const products: SeedProduct[] = [...kids, ...plusFleece, ...plusTracksuits, ...fleecePyjamas];
 
 export type SeedZone = { en: string; ar: string; fee: number; days: string };
 
