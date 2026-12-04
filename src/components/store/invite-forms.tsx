@@ -5,7 +5,7 @@ import { acceptInvite, acceptInviteWithNewAccount, type AcceptInviteState } from
 import { useDictionary } from "@/components/providers/dictionary-provider";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 
 const empty: AcceptInviteState = {};
 
@@ -22,7 +22,7 @@ export function AcceptInviteButton({ token }: { token: string }) {
   const { dict, locale } = useDictionary();
   const [state, action, pending] = useActionState(acceptInvite.bind(null, token), empty);
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-3">
+    <form {...actionFormProps(action)} className="space-y-3">
       <input type="hidden" name="locale" value={locale} />
       <ErrorNote message={state.error} />
       <Button type="submit" size="lg" className="w-full" loading={pending}>
@@ -37,7 +37,7 @@ export function NewAdminAccountForm({ token, email }: { token: string; email: st
   const [state, action, pending] = useActionState(acceptInviteWithNewAccount.bind(null, token), empty);
   const errors = state.fieldErrors ?? {};
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-4">
+    <form {...actionFormProps(action)} className="space-y-4">
       <input type="hidden" name="locale" value={locale} />
       <h2 className="text-base font-semibold">{dict.invite.createAccount}</h2>
       <Field label={dict.account.email} htmlFor="invite-email">

@@ -1,6 +1,6 @@
 "use client";
 
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 import { useActionState, useState } from "react";
 import { CircleCheck } from "lucide-react";
 import { updateOrderStatus, type OrderStatusState } from "@/actions/admin/orders";
@@ -33,7 +33,7 @@ export function OrderStatusForm({ orderId, status }: { orderId: string; status: 
             : null;
 
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-3">
+    <form {...actionFormProps(action)} className="space-y-3">
       <Select name="status" value={next} onChange={(e) => setNext(e.target.value as OrderStatus)} aria-label="Order status">
         {ORDER_STATUSES.map((s) => (
           <option key={s} value={s}>

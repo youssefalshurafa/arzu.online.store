@@ -1,6 +1,6 @@
 "use client";
 
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 import { useActionState, useState, type ReactNode } from "react";
 import { Check, Trash } from "lucide-react";
 import { deleteCategory, saveCategory, saveShippingSettings, updateShippingZone, type SimpleFormState } from "@/actions/admin/settings";
@@ -42,7 +42,7 @@ export function ShippingZoneRow({ zone, feeInactive = false }: { zone: Zone; fee
         </p>
       </td>
       <td className="px-4 py-2.5" colSpan={4}>
-        <form onSubmit={submitWithoutReset(action)} className="flex flex-wrap items-center gap-3">
+        <form {...actionFormProps(action)} className="flex flex-wrap items-center gap-3">
           <input type="hidden" name="id" value={zone.id} />
           <label className="flex items-center gap-2 text-xs text-muted">
             EGP
@@ -112,7 +112,7 @@ export function CategoryForm({ category, productCount = 0 }: { category?: Catego
   return (
     <div className="rounded-2xl border border-line bg-surface p-4">
       <form
-        onSubmit={submitWithoutReset(action)}
+        {...actionFormProps(action)}
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_10rem_5rem_auto] lg:items-end"
       >
         {category?.id && <input type="hidden" name="id" value={category.id} />}
@@ -201,7 +201,7 @@ export function ShippingRateForm({ initial }: { initial: ShippingSettings }) {
   );
 
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-4 rounded-2xl border border-line bg-surface p-5">
+    <form {...actionFormProps(action)} className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <div>
         <h2 className="font-semibold">Shipping rate</h2>
         <p className="mt-0.5 text-sm text-muted">How the delivery fee is calculated at checkout. Customers always choose their governorate for the address.</p>

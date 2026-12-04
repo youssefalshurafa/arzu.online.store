@@ -4,13 +4,12 @@ import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { signIn } from "@/auth";
+import { authSecretConfigured, logMissingAuthSecret, signIn } from "@/auth";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth-guard";
 import { findUsableInvite } from "@/lib/invites";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { loadDictionary } from "@/lib/i18n/dictionaries";
-import type { Prisma } from "@/generated/prisma/client";
 
 export type AcceptInviteState = { error?: string; fieldErrors?: Record<string, string> };
 
@@ -20,8 +19,8 @@ function readLocale(formData: FormData): Locale {
 }
 
 /** Marks the invitation used; false if someone else used/revoked it first. */
-async function claimInvite(tx: Prisma.TransactionClient, inviteId: string) {
-  const claimed = await tx.adminInvite.updateMany({
+async function claimInvite(invites: typeof db.adminInvite, inviteId: string) {
+  const claimed = await invites.updateMany({
     where: { id: inviteId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
     data: { acceptedAt: new Date() },
   });
@@ -37,7 +36,7 @@ export async function acceptInvite(token: string, _prev: AcceptInviteState, form
   if (!user || user.email.toLowerCase() !== invite.email) return { error: dict.invite.invalid };
 
   const ok = await db.$transaction(async (tx) => {
-    if (!(await claimInvite(tx, invite.id))) return false;
+    if (!(await claimInvite(tx.adminInvite, invite.id))) return false;
     if (user.role !== "SUPER_ADMIN") await tx.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
     return true;
   });
@@ -52,6 +51,10 @@ export async function acceptInviteWithNewAccount(
   formData: FormData,
 ): Promise<AcceptInviteState> {
   const dict = await loadDictionary(readLocale(formData));
+  if (!authSecretConfigured) {
+    logMissingAuthSecret();
+    return { error: dict.account.authNotConfigured };
+  }
   const invite = await findUsableInvite(token);
   if (!invite) return { error: dict.invite.invalid };
 
@@ -79,7 +82,7 @@ export async function acceptInviteWithNewAccount(
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
   const created = await db.$transaction(async (tx) => {
-    if (!(await claimInvite(tx, invite.id))) return false;
+    if (!(await claimInvite(tx.adminInvite, invite.id))) return false;
     await tx.user.create({ data: { email: invite.email, name: parsed.data.name, passwordHash, role: "ADMIN" } });
     return true;
   });

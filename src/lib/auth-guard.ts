@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { isAdminRole, isSuperAdmin, type AppRole } from "@/lib/roles";
@@ -13,6 +14,9 @@ export type SessionUser = { id: string; role: AppRole; name: string | null; emai
  * effect immediately. Reads the request, so render callers inside <Suspense>.
  */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+  // Reading the session may refresh the login cookie (random values), which is only
+  // allowed while rendering for a real request, not during prerendering/prefetching.
+  await connection();
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;

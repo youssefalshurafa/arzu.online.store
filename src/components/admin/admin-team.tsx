@@ -7,7 +7,7 @@ import { changePassword, type PasswordFormState } from "@/actions/admin/account"
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { CopyButton } from "@/components/store/copy-button";
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 
 /** Shows a freshly created invitation link with ways to send it. */
 function InviteLinkCard({ invite }: { invite: NonNullable<InviteResult["invite"]> }) {
@@ -48,7 +48,7 @@ export function InviteAdminForm() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={submitWithoutReset(action)} className="flex flex-wrap items-start gap-2">
+      <form {...actionFormProps(action)} className="flex flex-wrap items-start gap-2">
         <Input
           name="email"
           type="email"
@@ -137,7 +137,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form key={formKey} onSubmit={submitWithoutReset(action)} className="max-w-sm space-y-4">
+    <form key={formKey} {...actionFormProps(action)} className="max-w-sm space-y-4">
       <Field label="Current password" htmlFor="currentPassword" error={errors.currentPassword}>
         <Input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required invalid={Boolean(errors.currentPassword)} />
       </Field>

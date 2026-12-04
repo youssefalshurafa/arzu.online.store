@@ -2,7 +2,7 @@
 
 import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
-import { signIn, signOut } from "@/auth";
+import { authSecretConfigured, logMissingAuthSecret, signIn, signOut } from "@/auth";
 import { db } from "@/lib/db";
 import { isLocale, localePath, type Locale } from "@/lib/i18n/config";
 import { loadDictionary } from "@/lib/i18n/dictionaries";
@@ -25,6 +25,10 @@ function safeCallback(value: FormDataEntryValue | null, locale: Locale): string 
 export async function loginAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const locale = readLocale(formData);
   const dict = await loadDictionary(locale);
+  if (!authSecretConfigured) {
+    logMissingAuthSecret();
+    return { error: dict.account.authNotConfigured };
+  }
   try {
     await signIn("credentials", {
       email: String(formData.get("email") ?? ""),
@@ -41,6 +45,10 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
 export async function registerAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const locale = readLocale(formData);
   const dict = await loadDictionary(locale);
+  if (!authSecretConfigured) {
+    logMissingAuthSecret();
+    return { error: dict.account.authNotConfigured };
+  }
 
   const parsed = registerSchema.safeParse({
     name: formData.get("name") ?? "",

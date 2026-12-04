@@ -204,6 +204,7 @@ const en = {
     viewOrder: "View",
     invalidCredentials: "Incorrect email or password.",
     emailTaken: "An account with this email already exists.",
+    authNotConfigured: "Sign-in is not set up on this server yet (AUTH_SECRET is missing). Please try again later.",
     hello: "Hello, {name}",
     guestNote: "No account needed to order — guest checkout is always available.",
     adminDashboard: "Admin dashboard",

@@ -1,6 +1,6 @@
 "use client";
 
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 import { useActionState } from "react";
 import { Check } from "lucide-react";
 import { updateVariantStock, type StockFormState } from "@/actions/admin/products";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export function StockEditor({ variantId, stock }: { variantId: string; stock: number }) {
   const [state, action, pending] = useActionState(updateVariantStock.bind(null, variantId), {} as StockFormState);
   return (
-    <form onSubmit={submitWithoutReset(action)} className="flex items-center gap-2">
+    <form {...actionFormProps(action)} className="flex items-center gap-2">
       <input
         name="stock"
         type="number"

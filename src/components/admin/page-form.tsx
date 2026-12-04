@@ -5,7 +5,7 @@ import { CircleCheck, Trash } from "lucide-react";
 import { deletePage, savePage, type ContentFormState } from "@/actions/admin/content";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 import { slugify } from "@/lib/utils";
 
 export type PageFormValues = {
@@ -32,7 +32,7 @@ export function PageForm({ page }: { page?: PageFormValues }) {
   const suggestedSlug = slugify(values.titleEn);
 
   return (
-    <form onSubmit={submitWithoutReset(action)} className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+    <form {...actionFormProps(action)} className="grid gap-6 xl:grid-cols-[1fr_20rem]">
       {values.id && <input type="hidden" name="id" value={values.id} />}
 
       <div className="space-y-6">

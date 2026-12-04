@@ -1,6 +1,6 @@
 "use client";
 
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 import { useActionState } from "react";
 import Link from "next/link";
 import { googleSignInAction, loginAction, registerAction, type AuthFormState } from "@/actions/auth";
@@ -51,7 +51,7 @@ export function LoginForm({ callbackUrl, googleEnabled }: { callbackUrl: string;
           <Divider />
         </>
       )}
-      <form onSubmit={submitWithoutReset(action)} className="space-y-4">
+      <form {...actionFormProps(action)} className="space-y-4">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
         <Field label={dict.account.email} htmlFor="email">
@@ -95,7 +95,7 @@ export function RegisterForm({ callbackUrl, googleEnabled }: { callbackUrl: stri
           <Divider />
         </>
       )}
-      <form onSubmit={submitWithoutReset(action)} className="space-y-4">
+      <form {...actionFormProps(action)} className="space-y-4">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
         <Field label={dict.account.name} htmlFor="name" error={errors.name}>
@@ -136,7 +136,7 @@ export function TrackOrderForm() {
   const { dict, locale } = useDictionary();
   const [state, action, pending] = useActionState(trackOrderAction, {} as TrackState);
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-4">
+    <form {...actionFormProps(action)} className="space-y-4">
       <input type="hidden" name="locale" value={locale} />
       <Field label={dict.track.orderNumber} htmlFor="orderNumber">
         <Input id="orderNumber" name="orderNumber" required dir="ltr" placeholder={dict.track.orderNumberPlaceholder} className="rtl:text-end" />

@@ -205,6 +205,7 @@ const ar: Dictionary = {
     viewOrder: "عرض",
     invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
     emailTaken: "فيه حساب مسجل بالبريد ده بالفعل.",
+    authNotConfigured: "تسجيل الدخول مش متاح على السيرفر ده لسه (AUTH_SECRET ناقص). حاولي تاني بعدين.",
     hello: "أهلاً، {name}",
     guestNote: "مش محتاجة حساب علشان تطلبي — الطلب كضيف متاح دايماً.",
     adminDashboard: "لوحة التحكم",

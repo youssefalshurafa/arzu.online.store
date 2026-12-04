@@ -1,6 +1,6 @@
 "use client";
 
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 import { useActionState, useState } from "react";
 import { ArrowDown, ArrowUp, CircleCheck, Plus, Trash, TriangleExclamationPoint } from "lucide-react";
 import { saveProduct, type ProductFormState } from "@/actions/admin/products";
@@ -95,7 +95,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
   const totalStock = variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
 
   return (
-    <form onSubmit={submitWithoutReset(action)} className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+    <form {...actionFormProps(action)} className="grid gap-6 xl:grid-cols-[1fr_22rem]">
       {product && <input type="hidden" name="id" value={product.id} />}
       <input type="hidden" name="images" value={JSON.stringify(images.map((s) => s.trim()).filter(Boolean))} />
       <input

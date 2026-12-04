@@ -8,6 +8,13 @@ import { loginSchema } from "@/lib/validation";
 
 export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
+/** Without a secret Auth.js cannot sign anyone in (it answers with a "server configuration" error). */
+export const authSecretConfigured = Boolean(process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET);
+
+export function logMissingAuthSecret() {
+  console.error("[auth] AUTH_SECRET is not set on this server, so sign-in is disabled. Add it to the environment variables and redeploy.");
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [

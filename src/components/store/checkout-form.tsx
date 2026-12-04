@@ -1,6 +1,6 @@
 "use client";
 
-import { submitWithoutReset } from "@/lib/submit-without-reset";
+import { actionFormProps } from "@/lib/submit-without-reset";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -121,7 +121,7 @@ export function CheckoutForm({ zones: initialZones, payments, shipping: initialS
   }
 
   return (
-    <form onSubmit={submitWithoutReset(formAction)} className="grid gap-10 lg:grid-cols-[1fr_24rem]" noValidate>
+    <form {...actionFormProps(formAction)} className="grid gap-10 lg:grid-cols-[1fr_24rem]" noValidate>
       <input type="hidden" name="locale" value={locale} />
       <input
         type="hidden"
