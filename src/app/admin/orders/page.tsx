@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getAdminOrders } from "@/lib/data/admin";
 import { formatDate, formatEGP } from "@/lib/format";
 import { ORDER_STATUSES } from "@/lib/constants";
+import { publicSiteOrigin } from "@/lib/site-url";
+import { toInternationalPhone } from "@/lib/validation";
+import { buildCustomerMessage, CUSTOMER_MESSAGE_LABELS, orderPageUrls, suggestedCustomerMessage, whatsAppLink } from "@/lib/whatsapp";
 import { PageHeader, Pagination, tableClasses } from "@/components/admin/ui";
 import { OrderStatusBadge } from "@/components/store/order-status";
 import { buttonClasses } from "@/components/ui/button";
@@ -21,7 +25,10 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const page = Number(params.page) || 1;
 
-  const { orders, total, pageCount, statusCounts } = await getAdminOrders({ status, q: q || undefined, page });
+  const [{ orders, total, pageCount, statusCounts }, origin] = await Promise.all([
+    getAdminOrders({ status, q: q || undefined, page }),
+    publicSiteOrigin(),
+  ]);
   const allCount = Object.values(statusCounts).reduce((sum, n) => sum + (n ?? 0), 0);
 
   const href = (overrides: Record<string, string | number | undefined>) => {
@@ -112,9 +119,12 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                 </td>
                 <td className={tableClasses.td}>
                   {order.customerName}
-                  <a href={`tel:${order.customerPhone}`} className="block text-xs text-muted hover:text-ink">
-                    {order.customerPhone}
-                  </a>
+                  <span className="flex items-center gap-2">
+                    <a href={`tel:${order.customerPhone}`} className="text-xs text-muted hover:text-ink">
+                      {order.customerPhone}
+                    </a>
+                    <CustomerWhatsAppLink order={order} origin={origin} />
+                  </span>
                 </td>
                 <td className={tableClasses.td}>
                   {order.governorate}
@@ -138,5 +148,28 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
 
       <Pagination page={page} pageCount={pageCount} href={(p) => href({ page: p })} />
     </>
+  );
+}
+
+type ListedOrder = Awaited<ReturnType<typeof getAdminOrders>>["orders"][number];
+
+/** Opens WhatsApp with the message for the order's current status, in the customer's language. */
+function CustomerWhatsAppLink({ order, origin }: { order: ListedOrder; origin: string }) {
+  const kind = suggestedCustomerMessage(order.status);
+  const locale = order.locale === "ar" ? "ar" : "en";
+  const message = buildCustomerMessage(kind, order, locale, orderPageUrls(origin, order.accessToken)[locale]);
+  const label = `WhatsApp: “${CUSTOMER_MESSAGE_LABELS[kind]}” message`;
+
+  return (
+    <a
+      href={whatsAppLink(message, toInternationalPhone(order.customerPhone))}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={label}
+      aria-label={label}
+      className="-m-1 rounded-full p-1 text-[#1f9d55] hover:bg-[#e8f5ee]"
+    >
+      <MessageCircle className="h-3.5 w-3.5" />
+    </a>
   );
 }

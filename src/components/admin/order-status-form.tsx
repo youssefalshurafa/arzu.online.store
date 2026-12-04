@@ -52,7 +52,7 @@ export function OrderStatusForm({ orderId, status }: { orderId: string; status: 
       )}
       {state.savedAt && !state.error && !pending && next === status && (
         <p className="flex items-center gap-1.5 text-sm text-success" role="status">
-          <CircleCheck className="h-4 w-4" /> Status updated
+          <CircleCheck className="h-4 w-4 shrink-0" /> Status updated. Let the customer know with the WhatsApp message below.
         </p>
       )}
     </form>

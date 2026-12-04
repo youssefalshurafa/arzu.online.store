@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { headers } from "next/headers";
 import { db } from "@/lib/db";
+import { requestOrigin } from "@/lib/site-url";
 
 export const INVITE_VALID_DAYS = 7;
 
@@ -21,11 +21,7 @@ export function inviteExpiry(): Date {
 
 /** Absolute invitation URL for the current site (works locally and on Vercel). */
 export async function inviteUrl(token: string): Promise<string> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
-  const origin = host ? `${proto}://${host}` : (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
-  return `${origin}/invite/${token}`;
+  return `${await requestOrigin()}/invite/${token}`;
 }
 
 /** A usable invitation for this token, or null when unknown, used, revoked or expired. */

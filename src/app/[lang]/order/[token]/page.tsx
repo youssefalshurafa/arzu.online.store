@@ -183,7 +183,7 @@ async function OrderDetails({
           href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonClasses("primary", "lg", "mt-4 bg-[#1f9d55] hover:bg-[#188046]")}
+          className={buttonClasses("primary", "lg", "mt-4 bg-[#1f9d55]! hover:bg-[#188046]!")}
         >
           <MessageCircle className="h-5 w-5" /> {dict.confirmation.whatsapp}
         </a>

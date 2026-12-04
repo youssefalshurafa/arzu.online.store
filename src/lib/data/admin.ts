@@ -165,6 +165,13 @@ export async function getAdminOrders(filter: AdminOrderFilter) {
         paymentStatus: true,
         createdAt: true,
         _count: { select: { items: true } },
+        // For the row's WhatsApp message (see buildCustomerMessage).
+        accessToken: true,
+        locale: true,
+        streetAddress: true,
+        shippingFee: true,
+        items: { select: { modelCode: true, titleEn: true, titleAr: true, size: true, color: true, quantity: true, unitPrice: true } },
+        shippingZone: { select: { governorateEn: true, governorateAr: true, estimatedDays: true } },
       },
     }),
     db.order.groupBy({ by: ["status"], _count: { _all: true } }),

@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getAdminOrder } from "@/lib/data/admin";
 import { setOrderPaymentStatus } from "@/actions/admin/orders";
 import { formatDate, formatEGP } from "@/lib/format";
+import { publicSiteOrigin } from "@/lib/site-url";
 import { toInternationalPhone } from "@/lib/validation";
-import { whatsAppLink } from "@/lib/whatsapp";
+import { buildCustomerMessages, orderPageUrls, suggestedCustomerMessage } from "@/lib/whatsapp";
 import { Card, PageHeader, tableClasses } from "@/components/admin/ui";
+import { CustomerMessage } from "@/components/admin/customer-message";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
 import { OrderStatusBadge } from "@/components/store/order-status";
 import { ProductImage } from "@/components/store/product-image";
@@ -25,10 +27,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
   if (!order) notFound();
 
   const paid = order.paymentStatus === "PAID";
-  const greeting =
-    order.locale === "ar"
-      ? `أهلاً ${order.customerName}، معاكي أرزو بخصوص طلبك رقم ${order.orderNumber} بإجمالي ${formatEGP(order.total, "ar")}.`
-      : `Hello ${order.customerName}, this is ARZU about your order ${order.orderNumber} (total ${formatEGP(order.total)}).`;
+  const messages = buildCustomerMessages(order, orderPageUrls(await publicSiteOrigin(), order.accessToken));
 
   return (
     <>
@@ -142,18 +141,18 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
             <p className="mt-2 text-xs text-muted">
               {order.user ? `Account: ${order.user.email}` : "Guest checkout"} · Language: {order.locale === "ar" ? "Arabic" : "English"}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <a href={`tel:${order.customerPhone}`} className={buttonClasses("outline", "sm")}>
-                <Phone className="h-4 w-4" /> Call
-              </a>
-              <a
-                href={whatsAppLink(greeting, toInternationalPhone(order.customerPhone))}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClasses("outline", "sm", "text-[#1f9d55]")}
-              >
-                <MessageCircle className="h-4 w-4" /> WhatsApp
-              </a>
+            <a href={`tel:${order.customerPhone}`} className={buttonClasses("outline", "sm", "mt-4 w-full")}>
+              <Phone className="h-4 w-4" /> Call
+            </a>
+            <div className="mt-5 border-t border-line pt-5">
+              <CustomerMessage
+                // Re-mount when the status or payment changes, so the suggested message follows.
+                key={`${order.status}-${order.paymentStatus}`}
+                phone={toInternationalPhone(order.customerPhone)}
+                messages={messages}
+                locale={order.locale === "ar" ? "ar" : "en"}
+                suggested={suggestedCustomerMessage(order.status)}
+              />
             </div>
           </Card>
 
