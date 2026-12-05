@@ -8,6 +8,12 @@ export function isLocale(value: string | undefined | null): value is Locale {
   return value === "en" || value === "ar";
 }
 
+/** The `locale` hidden field that storefront forms send, defaulting to English. */
+export function localeFromForm(formData: FormData): Locale {
+  const value = formData.get("locale");
+  return typeof value === "string" && isLocale(value) ? value : defaultLocale;
+}
+
 export function dirFor(locale: Locale): "ltr" | "rtl" {
   return locale === "ar" ? "rtl" : "ltr";
 }

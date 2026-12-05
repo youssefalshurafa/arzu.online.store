@@ -43,18 +43,19 @@ enum SizeGuide {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  phone        String?
-  passwordHash String?
-  image        String?
-  role         Role      @default(CUSTOMER)
-  addresses    Address[]
-  orders       Order[]
-  invitesSent  AdminInvite[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  phone          String?
+  passwordHash   String?
+  image          String?
+  role           Role            @default(CUSTOMER)
+  addresses      Address[]
+  orders         Order[]
+  invitesSent    AdminInvite[]
+  passwordResets PasswordReset[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 }
 
 model Address {
@@ -223,6 +224,20 @@ model Page {
 
 // Invitation to become an admin. Only a SHA-256 hash of the link's token is stored;
 // whoever holds the link (sent to the invitee) can accept it before it expires.
+/// One-time link to set a new password ("Forgot password", or created by an admin).
+/// Only the hash of the token is stored; a newer link for the same user replaces older ones.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
 model AdminInvite {
   id          String    @id @default(cuid())
   email       String

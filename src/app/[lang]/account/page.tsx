@@ -7,11 +7,13 @@ import { signOutAction } from "@/actions/auth";
 import { getSessionUser } from "@/lib/auth-guard";
 import { isAdminRole } from "@/lib/roles";
 import { getOrdersForUser } from "@/lib/data/orders";
+import { userHasPassword } from "@/lib/password-reset";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { localePath, type Locale } from "@/lib/i18n/config";
 import { plural, t } from "@/lib/i18n/interpolate";
 import { formatDate, formatEGP } from "@/lib/format";
 import { OrderStatusBadge } from "@/components/store/order-status";
+import { AccountPasswordForm } from "@/components/store/password-forms";
 import { Button, buttonClasses } from "@/components/ui/button";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
@@ -37,7 +39,7 @@ async function AccountContent({ locale, dict }: { locale: Locale; dict: Dictiona
   const user = await getSessionUser();
   if (!user) redirect(`${localePath(locale, "/login")}?callbackUrl=${encodeURIComponent(localePath(locale, "/account"))}`);
 
-  const orders = await getOrdersForUser(user.id);
+  const [orders, hasPassword] = await Promise.all([getOrdersForUser(user.id), userHasPassword(user.id)]);
 
   return (
     <>
@@ -88,6 +90,13 @@ async function AccountContent({ locale, dict }: { locale: Locale; dict: Dictiona
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold">{hasPassword ? dict.password.changeTitle : dict.password.setTitle}</h2>
+        <div className="mt-4 rounded-2xl border border-line bg-surface p-5">
+          <AccountPasswordForm hasPassword={hasPassword} />
+        </div>
       </section>
     </>
   );

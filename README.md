@@ -30,7 +30,7 @@ npm run dev                      # http://localhost:3000
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Default WhatsApp number for orders, international format without `+` (e.g. `201001234567`). Once an admin saves **Site content → Footer & contact**, that number is used instead. |
 | `LOW_STOCK_THRESHOLD` | Sizes at or below this stock show as low-stock alerts in the admin (default 5). |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` / `SEED_ADMIN_NAME` | The store owner's account (**super admin**), created by `npm run db:seed` or `npm run admin:password`. |
-| `RESEND_API_KEY` / `EMAIL_FROM` | Optional. When set, admin invitations are emailed automatically through [Resend](https://resend.com); otherwise the Admins page gives you the link to send. |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Optional. When set, admin invitations and **Forgot password** links are emailed automatically through [Resend](https://resend.com). Without them, the Admins page gives you the invitation link to send, and customers who forget their password are asked to message you on WhatsApp (you send them a link from **My account**). |
 | `PAYMOB_*`, `FAWRY_*` | Optional online payments — see [Payments](#payments). |
 
 > `.env` is git-ignored. Never put real credentials in `.env.example` — that file is committed.
@@ -51,7 +51,7 @@ npm run dev                      # http://localhost:3000
 
 ## Using the store
 
-**Storefront** — English at `/`, Arabic at `/ar` (right-to-left). Customers can browse by category, filter by size and price, search by product name or model code (4 or 5 digits, e.g. `2701` or `92848`), add sizes straight from product cards, and check out as guests. Checkout validates Egyptian mobile numbers (010 / 011 / 012 / 015, Arabic digits and `+20` accepted), updates the delivery fee as soon as a governorate is chosen, and ends on a confirmation page with the order number (e.g. `ARZ-10045`) and an **Order via WhatsApp** button. Customers can track an order at `/track` with the order number and phone, or create an account to see their order history.
+**Storefront** — English at `/`, Arabic at `/ar` (right-to-left). Customers can browse by category, filter by size and price, search by product name or model code (4 or 5 digits, e.g. `2701` or `92848`), add sizes straight from product cards, and check out as guests. Checkout validates Egyptian mobile numbers (010 / 011 / 012 / 015, Arabic digits and `+20` accepted), updates the delivery fee as soon as a governorate is chosen, and ends on a confirmation page with the order number (e.g. `ARZ-10045`) and an **Order via WhatsApp** button. Customers can track an order at `/track` with the order number and phone, or create an account to see their order history and change their password. **Forgot password?** on the sign-in page emails a one-time link (valid 1 hour) when email is set up; otherwise it opens WhatsApp with a message to the store, and an admin replies with a reset link.
 
 **Admin** — sign in at `/login` with the admin account, then open `/admin`:
 
@@ -63,7 +63,7 @@ npm run dev                      # http://localhost:3000
 - **Site content:** announcement bar (on/off), home-page hero (texts, buttons, image), highlights row (up to 4, with icons), footer tagline, WhatsApp number, phone, email and social links, and the title/description used by search engines and link previews — all in English and Arabic. Each section saves separately and is live immediately.
 - **Pages:** information pages such as *Shipping & delivery*, *Exchange policy* and *About ARZU* (three are created by the seed). Published pages are served at `/pages/<slug>` (Arabic: `/ar/pages/<slug>`) and can be linked in the footer. Text format: a blank line starts a new paragraph, `## ` starts a heading, `- ` starts a bullet point.
 
-**Admins and roles.** There are two admin roles. **Admins** can use the whole dashboard. **Super admins** (the store owner) can also open **Admins** to invite people by email and remove admins. An invitation is a personal link that works once and expires after 7 days: the invitee opens it, creates their admin account (or signs in with the invited email) and gets access. Removing an admin takes effect immediately, because admin access is checked against the database on every request. Every admin can change their password under **My account**.
+**Admins and roles.** There are two admin roles. **Admins** can use the whole dashboard. **Super admins** (the store owner) can also open **Admins** to invite people by email and remove admins. An invitation is a personal link that works once and expires after 7 days: the invitee opens it, creates their admin account (or signs in with the invited email) and gets access. Removing an admin takes effect immediately, because admin access is checked against the database on every request. Every admin can change their password under **My account**, and create a one-time **password reset link** (valid 24 hours, sent by WhatsApp or email) for a customer who forgot theirs; only super admins can create one for another admin. A new link replaces older ones, and links stop working once the password changes. If the store owner is locked out, `npm run admin:password` still works.
 
 ### Stock rules
 

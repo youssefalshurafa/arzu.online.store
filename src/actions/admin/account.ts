@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertAdmin } from "@/lib/auth-guard";
+import { expirePasswordResets } from "@/lib/password-reset";
 
 export type PasswordFormState = { error?: string; fieldErrors?: Record<string, string>; savedAt?: number };
 
@@ -35,5 +36,6 @@ export async function changePassword(_prev: PasswordFormState, formData: FormDat
   }
 
   await db.user.update({ where: { id: me.id }, data: { passwordHash: await bcrypt.hash(parsed.data.newPassword, 12) } });
+  await expirePasswordResets(me.id);
   return { savedAt: Date.now() };
 }

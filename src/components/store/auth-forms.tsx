@@ -60,6 +60,11 @@ export function LoginForm({ callbackUrl, googleEnabled }: { callbackUrl: string;
         <Field label={dict.account.password} htmlFor="password">
           <Input id="password" name="password" type="password" autoComplete="current-password" required />
         </Field>
+        <p className="-mt-2 text-end">
+          <Link href={localePath(locale, "/forgot-password")} className="text-xs text-muted underline-offset-4 hover:text-ink hover:underline">
+            {dict.password.forgotLink}
+          </Link>
+        </p>
         {state.error && (
           <p className="rounded-lg bg-danger/5 px-3 py-2 text-sm text-danger" role="alert">
             {state.error}

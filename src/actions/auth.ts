@@ -4,16 +4,11 @@ import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
 import { authSecretConfigured, logMissingAuthSecret, signIn, signOut } from "@/auth";
 import { db } from "@/lib/db";
-import { isLocale, localePath, type Locale } from "@/lib/i18n/config";
+import { localeFromForm, localePath, type Locale } from "@/lib/i18n/config";
 import { loadDictionary } from "@/lib/i18n/dictionaries";
 import { registerSchema } from "@/lib/validation";
 
 export type AuthFormState = { error?: string; fieldErrors?: Record<string, string> };
-
-function readLocale(formData: FormData): Locale {
-  const value = String(formData.get("locale") ?? "en");
-  return isLocale(value) ? value : "en";
-}
 
 /** Only allow same-site relative redirects. */
 function safeCallback(value: FormDataEntryValue | null, locale: Locale): string {
@@ -23,7 +18,7 @@ function safeCallback(value: FormDataEntryValue | null, locale: Locale): string 
 }
 
 export async function loginAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const locale = readLocale(formData);
+  const locale = localeFromForm(formData);
   const dict = await loadDictionary(locale);
   if (!authSecretConfigured) {
     logMissingAuthSecret();
@@ -43,7 +38,7 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
 }
 
 export async function registerAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const locale = readLocale(formData);
+  const locale = localeFromForm(formData);
   const dict = await loadDictionary(locale);
   if (!authSecretConfigured) {
     logMissingAuthSecret();
@@ -92,12 +87,12 @@ export async function registerAction(_prev: AuthFormState, formData: FormData): 
 }
 
 export async function googleSignInAction(formData: FormData) {
-  const locale = readLocale(formData);
+  const locale = localeFromForm(formData);
   await signIn("google", { redirectTo: safeCallback(formData.get("callbackUrl"), locale) });
 }
 
 export async function signOutAction(formData: FormData) {
-  const locale = readLocale(formData);
+  const locale = localeFromForm(formData);
   const next = formData.get("callbackUrl");
   const redirectTo = typeof next === "string" && next ? safeCallback(next, locale) : localePath(locale, "/");
   await signOut({ redirectTo });

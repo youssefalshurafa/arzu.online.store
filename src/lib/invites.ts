@@ -1,19 +1,14 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { requestOrigin } from "@/lib/site-url";
+import { createToken, hashToken } from "@/lib/tokens";
+import { escapeHtml } from "@/lib/utils";
 
 export const INVITE_VALID_DAYS = 7;
 
 /** Random, unguessable token for the invitation link (only its hash is stored). */
-export function createInviteToken(): { token: string; tokenHash: string } {
-  const token = randomBytes(32).toString("base64url");
-  return { token, tokenHash: hashInviteToken(token) };
-}
-
-export function hashInviteToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
+export const createInviteToken = createToken;
+const hashInviteToken = hashToken;
 
 export function inviteExpiry(): Date {
   return new Date(Date.now() + INVITE_VALID_DAYS * 24 * 60 * 60 * 1000);
@@ -38,9 +33,6 @@ export async function findUsableInvite(token: string) {
 export async function accountExists(email: string): Promise<boolean> {
   return Boolean(await db.user.findUnique({ where: { email }, select: { id: true } }));
 }
-
-const escapeHtml =(value: string) =>
-  value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
 export function inviteMessage(link: string, inviterName: string | null) {
   const from = inviterName ? `${escapeHtml(inviterName)} has` : "You have been";

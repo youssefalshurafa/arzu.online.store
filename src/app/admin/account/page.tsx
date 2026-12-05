@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth-guard";
-import { ROLE_LABELS } from "@/lib/roles";
+import { emailEnabled } from "@/lib/email";
+import { RESET_LINK_VALID_HOURS } from "@/lib/password-reset";
+import { isSuperAdmin, ROLE_LABELS } from "@/lib/roles";
 import { Card, PageHeader } from "@/components/admin/ui";
 import { ChangePasswordForm } from "@/components/admin/admin-team";
+import { ResetLinkForm } from "@/components/admin/reset-link-form";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -27,6 +30,17 @@ export default async function AdminAccountPage() {
         <Card className="p-5">
           <h2 className="mb-4 font-semibold">Change password</h2>
           <ChangePasswordForm />
+        </Card>
+        <Card className="p-5 lg:col-span-2">
+          <h2 className="font-semibold">Password reset link</h2>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            {emailEnabled()
+              ? "Customers can reset their own password with “Forgot password?” on the sign-in page — we email them a link. "
+              : "Customers who forget their password are asked to message you on WhatsApp with their account email. "}
+            Enter that email to create a one-time link they can use to set a new password
+            {isSuperAdmin(me.role) ? " (this also works for other admins)" : ""}.
+          </p>
+          <ResetLinkForm validHours={RESET_LINK_VALID_HOURS} />
         </Card>
       </div>
     </>
