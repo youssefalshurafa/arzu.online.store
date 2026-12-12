@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, FileText, LayoutDashboard, LayoutTemplate, Package, PackageMinus, Tags, Truck, UserCog, Users } from "lucide-react";
+import { BellRing, ClipboardList, FileText, LayoutDashboard, LayoutTemplate, Package, PackageMinus, Tags, Truck, UserCog, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOrderAlerts } from "@/components/admin/order-alerts";
 
@@ -11,6 +11,7 @@ const links = [
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/stock", label: "Quick stock", icon: PackageMinus },
+  { href: "/admin/restock", label: "Restock requests", icon: BellRing },
   { href: "/admin/categories", label: "Categories", icon: Tags },
   { href: "/admin/shipping", label: "Shipping zones", icon: Truck },
   { href: "/admin/content", label: "Site content", icon: LayoutTemplate },
@@ -23,8 +24,13 @@ type NavProps = { showAdmins?: boolean };
 
 /** The nav links; `pathname` is null while the current URL is not known yet (static shell). */
 export function AdminNavLinks({ pathname, showAdmins = false }: NavProps & { pathname: string | null }) {
-  // Orders waiting for confirmation, kept up to date by the new-order alerts.
-  const pending = useOrderAlerts()?.pending ?? 0;
+  // Kept up to date by the new-order alerts: orders waiting for confirmation, and customers
+  // waiting for a size that is back in stock.
+  const alerts = useOrderAlerts();
+  const badges: Record<string, { count: number; label: string }> = {
+    "/admin/orders": { count: alerts?.pending ?? 0, label: "waiting for confirmation" },
+    "/admin/restock": { count: alerts?.restockReady ?? 0, label: "customers to tell their size is back" },
+  };
   return (
     <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Admin">
       {links
@@ -44,12 +50,12 @@ export function AdminNavLinks({ pathname, showAdmins = false }: NavProps & { pat
             >
               <Icon className="h-4 w-4" strokeWidth={1.8} />
               {label}
-              {href === "/admin/orders" && pending > 0 && (
+              {(badges[href]?.count ?? 0) > 0 && (
                 <span
                   className="ms-auto min-w-5 rounded-full bg-rose px-1.5 text-center text-[11px] leading-5 font-semibold text-white"
-                  aria-label={`${pending} waiting for confirmation`}
+                  aria-label={`${badges[href].count} ${badges[href].label}`}
                 >
-                  {pending}
+                  {badges[href].count}
                 </span>
               )}
             </Link>

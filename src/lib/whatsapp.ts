@@ -259,3 +259,24 @@ const arabic: Record<CustomerMessageKind, Template> = {
     `لو ده حصل بالغلط، أو للطلب من جديد، إحنا موجودين هنا وهنساعدك بكل سرور.`,
   ],
 };
+
+// ---------------------------------------------------------------------------
+// "Back in stock" message to a customer who asked to be notified (admin → customer).
+// ---------------------------------------------------------------------------
+
+export function buildRestockMessage(item: { modelCode: string; title: string; size: string }, locale: Locale, productUrl: string): string {
+  if (locale === "ar") {
+    return [
+      "أهلاً حضرتك! خبر حلو من ARZU 🎉",
+      `موديل #${item.modelCode} (${item.title}) مقاس ${item.size} رجع متوفر تاني.`,
+      `للطلب: ${productUrl}`,
+      "الكمية محدودة.",
+    ].join("\n");
+  }
+  return [
+    "Hi! Good news from ARZU 🎉",
+    `#${item.modelCode} ${item.title} in size ${item.size} is back in stock.`,
+    `Order here: ${productUrl}`,
+    "Pieces are limited.",
+  ].join("\n");
+}

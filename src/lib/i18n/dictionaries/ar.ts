@@ -67,6 +67,13 @@ const ar: Dictionary = {
     deliveryNote: "الدفع عند الاستلام · التوصيل خلال ١–٦ أيام عمل",
     exchangeNote: "استبدال مقاس مجاني خلال ١٤ يوم",
     notFound: "المنتج ده مش متاح حالياً.",
+    notifyMe: "إشعار عند التوفر",
+    notifyHint: "مقاس {size} خلص. نقدر نبعتلك رسالة على واتساب أول ما يرجع.",
+    notifyPhone: "رقم الواتساب",
+    notifySubmit: "تأكيد",
+    notifySaved: "تمام! هنبعتلك على واتساب على رقم {phone} أول ما مقاس {size} يرجع.",
+    notifyBackInStock: "خبر حلو: مقاس {size} رجع متوفر. ممكن تحديث الصفحة والطلب دلوقتي.",
+    notifyError: "حصلت مشكلة، ممكن المحاولة مرة تانية.",
   },
   sizeGuide: {
     title: "دليل المقاسات",

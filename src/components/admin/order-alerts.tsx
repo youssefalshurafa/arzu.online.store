@@ -25,7 +25,7 @@ const PROMPT_DISMISSED_KEY = "arzu-admin:notify-prompt-dismissed";
 
 type Settings = { sound: boolean; notify: boolean };
 type Permission = NotificationPermission | "unsupported";
-type Pulse = { pending: number; latest: PulseOrder[] };
+type Pulse = { pending: number; restockReady: number; latest: PulseOrder[] };
 
 // ─── Small browser stores (localStorage, notification permission) ──────────────
 
@@ -146,6 +146,10 @@ const stripCount = (title: string) => title.replace(/^\(\d+\) /, "");
 
 type ContextValue = {
   pending: number | null;
+  /** Customers waiting for a size that is back in stock (Restock requests). */
+  restockReady: number | null;
+  /** Check again now, e.g. after the admin dealt with some requests. */
+  recheck: () => void;
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
   permission: Permission;
@@ -161,6 +165,8 @@ export function useOrderAlerts() {
 export function OrderAlertsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [pending, setPending] = useState<number | null>(null);
+  const [restockReady, setRestockReady] = useState<number | null>(null);
+  const checkRef = useRef<(() => Promise<void>) | null>(null);
   const [popups, setPopups] = useState<PulseOrder[]>([]);
   const baseline = useRef<string | null>(null);
   const unseen = useRef(0);
@@ -219,6 +225,7 @@ export function OrderAlertsProvider({ children }: { children: ReactNode }) {
         const pulse = (await response.json()) as Pulse;
         if (stopped) return;
         setPending(pulse.pending);
+        setRestockReady(pulse.restockReady);
         // First check on this page: remember the newest order, don't alert for old ones.
         if (baseline.current === null) {
           baseline.current = pulse.latest[0]?.createdAt ?? "";
@@ -256,11 +263,13 @@ export function OrderAlertsProvider({ children }: { children: ReactNode }) {
       void check().then(schedule);
     };
 
+    checkRef.current = check;
     void check().then(schedule);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", onBack);
     return () => {
       stopped = true;
+      checkRef.current = null;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onBack);
@@ -271,7 +280,9 @@ export function OrderAlertsProvider({ children }: { children: ReactNode }) {
   const showPrompt = permission === "default" && settings.notify && !promptDismissed && pending !== null;
 
   return (
-    <OrderAlertsContext value={{ pending, settings, updateSettings, permission, requestPermission }}>
+    <OrderAlertsContext
+      value={{ pending, restockReady, recheck: () => void checkRef.current?.(), settings, updateSettings, permission, requestPermission }}
+    >
       {children}
       <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:end-6 sm:bottom-6" aria-live="polite">
         {popups.map((order) => (
@@ -396,4 +407,15 @@ export function OrderAlertsControl() {
       )}
     </div>
   );
+}
+
+/** Re-checks the counts in the menu whenever `token` changes (render it on pages whose actions change them). */
+export function RecheckAlerts({ token }: { token: string }) {
+  const recheck = useOrderAlerts()?.recheck;
+  useEffect(() => {
+    recheck?.();
+    // Only when the page's data changed, not when the function identity does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+  return null;
 }

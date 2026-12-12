@@ -66,6 +66,13 @@ const en = {
     deliveryNote: "Cash on delivery · Delivery in 1–6 working days",
     exchangeNote: "Free size exchange within 14 days",
     notFound: "This product is no longer available.",
+    notifyMe: "Notify me when available",
+    notifyHint: "Size {size} is sold out. We can message you on WhatsApp as soon as it's back.",
+    notifyPhone: "Your WhatsApp number",
+    notifySubmit: "Notify me",
+    notifySaved: "Done! We'll message you on WhatsApp at {phone} when size {size} is back.",
+    notifyBackInStock: "Good news: size {size} is available again. Refresh the page to order it.",
+    notifyError: "Something went wrong. Please try again.",
   },
   sizeGuide: {
     title: "Size guide",

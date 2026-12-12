@@ -113,13 +113,77 @@ export async function getAdminProducts(filter: AdminProductFilter) {
   };
 }
 
+/** Customers waiting for one sold-out size ("Notify me when available"), for Admin → Restock requests. */
+export type RestockGroup = {
+  key: string;
+  product: { id: string; modelCode: string; titleEn: string; titleAr: string; slug: string; image: string | null; isActive: boolean };
+  size: string;
+  color: string | null;
+  /** Current stock of the size; null when the size was deleted. */
+  stock: number | null;
+  requests: {
+    id: string;
+    phone: string;
+    locale: string;
+    createdAt: Date;
+    notifiedAt: Date | null;
+    user: { name: string; email: string } | null;
+  }[];
+};
+
+/**
+ * Waiting requests grouped by size, sizes that are back in stock first; or the last 200
+ * notified ones. Each group lists its customers oldest first.
+ */
+export async function getRestockRequests(view: "waiting" | "notified"): Promise<RestockGroup[]> {
+  const waiting = view === "waiting";
+  const rows = await db.restockRequest.findMany({
+    where: { notifiedAt: waiting ? null : { not: null } },
+    orderBy: waiting ? { createdAt: "asc" } : { notifiedAt: "desc" },
+    take: waiting ? 1000 : 200,
+    select: {
+      id: true,
+      size: true,
+      color: true,
+      phone: true,
+      locale: true,
+      createdAt: true,
+      notifiedAt: true,
+      variantId: true,
+      variant: { select: { stock: true } },
+      product: { select: { id: true, modelCode: true, titleEn: true, titleAr: true, slug: true, images: true, isActive: true } },
+      user: { select: { name: true, email: true } },
+    },
+  });
+
+  const groups = new Map<string, RestockGroup>();
+  for (const { product, variant, variantId, size, color, ...request } of rows) {
+    const key = `${product.id}:${variantId ?? `${size}:${color ?? ""}`}`;
+    let group = groups.get(key);
+    if (!group) {
+      const { images, ...info } = product;
+      group = { key, product: { ...info, image: images[0] ?? null }, size, color, stock: variant?.stock ?? null, requests: [] };
+      groups.set(key, group);
+    }
+    group.requests.push(request);
+  }
+  const list = [...groups.values()];
+  if (waiting) {
+    const ready = (g: RestockGroup) => (g.stock !== null && g.stock > 0 && g.product.isActive ? 1 : 0);
+    list.sort((a, b) => ready(b) - ready(a) || b.requests.length - a.requests.length || +a.requests[0].createdAt - +b.requests[0].createdAt);
+  }
+  return list;
+}
+
 /** A recent order, as the admin's new-order alerts show it. */
 export type PulseOrder = { id: string; orderNumber: string; customerName: string; governorate: string; total: number; pieces: number; createdAt: string };
 
-/** What the admin pages check every few seconds: orders waiting for confirmation, and the latest orders. */
-export async function getOrderPulse(): Promise<{ pending: number; latest: PulseOrder[] }> {
-  const [pending, latest] = await Promise.all([
+/** What the admin pages check every few seconds: orders waiting for confirmation, restock requests ready to send, and the latest orders. */
+export async function getOrderPulse(): Promise<{ pending: number; restockReady: number; latest: PulseOrder[] }> {
+  const [pending, restockReady, latest] = await Promise.all([
     db.order.count({ where: { status: "PENDING" } }),
+    // Customers who can be told their size is back (waiting, size in stock, product visible).
+    db.restockRequest.count({ where: { notifiedAt: null, variant: { stock: { gt: 0 } }, product: { isActive: true } } }),
     db.order.findMany({
       orderBy: { createdAt: "desc" },
       take: 5,
@@ -136,6 +200,7 @@ export async function getOrderPulse(): Promise<{ pending: number; latest: PulseO
   ]);
   return {
     pending,
+    restockReady,
     latest: latest.map(({ items, createdAt, ...order }) => ({
       ...order,
       pieces: items.reduce((sum, item) => sum + item.quantity, 0),

@@ -43,19 +43,20 @@ enum SizeGuide {
 }
 
 model User {
-  id             String          @id @default(cuid())
-  name           String
-  email          String          @unique
-  phone          String?
-  passwordHash   String?
-  image          String?
-  role           Role            @default(CUSTOMER)
-  addresses      Address[]
-  orders         Order[]
-  invitesSent    AdminInvite[]
-  passwordResets PasswordReset[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id              String           @id @default(cuid())
+  name            String
+  email           String           @unique
+  phone           String?
+  passwordHash    String?
+  image           String?
+  role            Role             @default(CUSTOMER)
+  addresses       Address[]
+  orders          Order[]
+  invitesSent     AdminInvite[]
+  passwordResets  PasswordReset[]
+  restockRequests RestockRequest[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 }
 
 model Address {
@@ -93,24 +94,25 @@ model Category {
 }
 
 model Product {
-  id             String           @id @default(cuid())
-  modelCode      String           @unique @db.VarChar(5)
-  titleEn        String
-  titleAr        String
-  slug           String           @unique
-  descriptionEn  String
-  descriptionAr  String
-  price          Int
-  compareAtPrice Int?
-  images         String[]
-  isFeatured     Boolean          @default(false)
-  isActive       Boolean          @default(true)
-  categoryId     String
-  category       Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants       ProductVariant[]
-  orderItems     OrderItem[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id              String           @id @default(cuid())
+  modelCode       String           @unique @db.VarChar(5)
+  titleEn         String
+  titleAr         String
+  slug            String           @unique
+  descriptionEn   String
+  descriptionAr   String
+  price           Int
+  compareAtPrice  Int?
+  images          String[]
+  isFeatured      Boolean          @default(false)
+  isActive        Boolean          @default(true)
+  categoryId      String
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants        ProductVariant[]
+  orderItems      OrderItem[]
+  restockRequests RestockRequest[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@index([categoryId])
   @@index([isActive, createdAt])
@@ -119,17 +121,18 @@ model Product {
 }
 
 model ProductVariant {
-  id         String      @id @default(cuid())
-  productId  String
-  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  size       String
-  color      String?
-  sku        String      @unique
-  stock      Int         @default(0)
+  id              String           @id @default(cuid())
+  productId       String
+  product         Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size            String
+  color           String?
+  sku             String           @unique
+  stock           Int              @default(0)
   /// Sizes of the same product with the same stockGroup are one physical piece and share one
   /// stock count (e.g. S and M). `stock` is kept equal on every size of the group. Null = own stock.
-  stockGroup String?
-  orderItems OrderItem[]
+  stockGroup      String?
+  orderItems      OrderItem[]
+  restockRequests RestockRequest[]
 
   @@unique([productId, size, color])
   @@index([productId])
@@ -259,4 +262,29 @@ model AdminInvite {
 model Counter {
   id    String @id
   value Int
+}
+
+/// "Notify me when available": a customer waiting for a sold-out size. An admin messages them on
+/// WhatsApp when it's back and marks the request notified.
+model RestockRequest {
+  id         String          @id @default(cuid())
+  productId  String
+  product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Null once the size is deleted; `size` / `color` keep what the customer asked for.
+  variantId  String?
+  variant    ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  size       String
+  color      String?
+  /// Set when the customer was signed in.
+  userId     String?
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// WhatsApp number, local format (01XXXXXXXXX).
+  phone      String
+  locale     String          @default("en")
+  createdAt  DateTime        @default(now())
+  notifiedAt DateTime?
+
+  @@index([variantId, notifiedAt])
+  @@index([notifiedAt, createdAt])
+  @@index([phone])
 }

@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n/interpolate";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { SizeGuideButton } from "./size-guide";
+import { RestockNotify } from "./restock-notify";
 import type { ProductDetail } from "@/lib/data/catalog";
 
 const LOW_STOCK_NOTICE = 5;
@@ -29,9 +30,9 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
   const [color, setColor] = useState<string | null>(colors[0] ?? null);
   const variantsForColor = product.variants.filter((v) => (colors.length ? v.color === color : true));
 
-  const firstInStock = variantsForColor.find((v) => v.stock > 0);
   const onlyOneSize = variantsForColor.length === 1;
-  const [variantId, setVariantId] = useState<string | null>(onlyOneSize ? (firstInStock?.id ?? null) : null);
+  // A single size is preselected, even when sold out (then "Notify me" shows straight away).
+  const [variantId, setVariantId] = useState<string | null>(onlyOneSize ? (variantsForColor[0]?.id ?? null) : null);
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [justAdded, setJustAdded] = useState(false);
@@ -39,6 +40,9 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
   const selected = variantsForColor.find((v) => v.id === variantId) ?? null;
   const maxQty = selected ? Math.min(selected.stock, MAX_QTY_PER_LINE) : MAX_QTY_PER_LINE;
   const allSoldOut = product.variants.every((v) => v.stock <= 0);
+  // Sold-out sizes can still be chosen, to ask for a message when they're back.
+  const selectedSoldOut = selected !== null && selected.stock <= 0;
+  const showNotify = selectedSoldOut || (!selected && variantsForColor.every((v) => v.stock <= 0));
 
   const add = () => {
     if (!selected) {
@@ -111,7 +115,7 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
-                disabled={out}
+                aria-label={out ? `${variant.size} · ${dict.product.outOfStock}` : undefined}
                 onClick={() => {
                   setVariantId(variant.id);
                   setQuantity((q) => Math.min(q, Math.max(1, Math.min(variant.stock, MAX_QTY_PER_LINE))));
@@ -120,9 +124,10 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
                 title={out ? dict.product.outOfStock : undefined}
                 className={cn(
                   "ltr-nums relative h-12 min-w-16 rounded-xl border px-4 text-sm font-medium transition-colors",
-                  isSelected && "border-ink bg-ink text-white",
+                  isSelected && !out && "border-ink bg-ink text-white",
                   !isSelected && !out && "border-line bg-surface hover:border-ink",
-                  out && "cursor-not-allowed border-line bg-sand/60 text-muted/60 line-through",
+                  out && "bg-sand/60 line-through",
+                  out && (isSelected ? "border-ink text-ink" : "border-line text-muted/60 hover:border-muted"),
                 )}
               >
                 {variant.size}
@@ -133,6 +138,8 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
         <p className="mt-2 min-h-5 text-sm" aria-live="polite">
           {error ? (
             <span className="text-danger">{error}</span>
+          ) : selectedSoldOut ? (
+            <span className="text-muted">{dict.product.outOfStock}</span>
           ) : selected ? (
             selected.stock <= LOW_STOCK_NOTICE ? (
               <span className="text-rose-dark">{t(dict.product.onlyLeft, { count: selected.stock })}</span>
@@ -143,43 +150,51 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
         </p>
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex h-12 items-center rounded-full border border-line bg-surface" aria-label={dict.product.quantity}>
-          <button
-            type="button"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="flex h-12 w-11 items-center justify-center rounded-full hover:bg-sand disabled:opacity-30"
-            disabled={quantity <= 1}
-            aria-label={dict.cart.decrease}
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <span className="ltr-nums w-8 text-center text-sm font-medium" aria-live="polite">
-            {quantity}
-          </span>
-          <button
-            type="button"
-            onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-            className="flex h-12 w-11 items-center justify-center rounded-full hover:bg-sand disabled:opacity-30"
-            disabled={quantity >= maxQty}
-            aria-label={dict.cart.increase}
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
+      {showNotify ? (
+        <RestockNotify
+          key={selected?.id ?? "none"}
+          variant={selected ? { id: selected.id, size: selected.size } : null}
+          onNeedSize={() => setError(dict.product.chooseSizeFirst)}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex h-12 items-center rounded-full border border-line bg-surface" aria-label={dict.product.quantity}>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="flex h-12 w-11 items-center justify-center rounded-full hover:bg-sand disabled:opacity-30"
+              disabled={quantity <= 1}
+              aria-label={dict.cart.decrease}
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="ltr-nums w-8 text-center text-sm font-medium" aria-live="polite">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+              className="flex h-12 w-11 items-center justify-center rounded-full hover:bg-sand disabled:opacity-30"
+              disabled={quantity >= maxQty}
+              aria-label={dict.cart.increase}
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
 
-        <Button type="button" size="lg" className="h-12 flex-1" onClick={add} disabled={allSoldOut}>
-          {allSoldOut ? (
-            dict.product.soldOut
-          ) : justAdded ? (
-            <>
-              <Check className="h-4 w-4" /> {dict.product.added}
-            </>
-          ) : (
-            dict.product.addToCart
-          )}
-        </Button>
-      </div>
+          <Button type="button" size="lg" className="h-12 flex-1" onClick={add} disabled={allSoldOut}>
+            {allSoldOut ? (
+              dict.product.soldOut
+            ) : justAdded ? (
+              <>
+                <Check className="h-4 w-4" /> {dict.product.added}
+              </>
+            ) : (
+              dict.product.addToCart
+            )}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
