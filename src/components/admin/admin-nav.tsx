@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, FileText, LayoutDashboard, LayoutTemplate, Package, Tags, Truck, UserCog, Users } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, LayoutTemplate, Package, PackageMinus, Tags, Truck, UserCog, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
   { href: "/admin/products", label: "Products", icon: Package },
+  { href: "/admin/stock", label: "Quick stock", icon: PackageMinus },
   { href: "/admin/categories", label: "Categories", icon: Tags },
   { href: "/admin/shipping", label: "Shipping zones", icon: Truck },
   { href: "/admin/content", label: "Site content", icon: LayoutTemplate },

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Link2 } from "lucide-react";
+import { Link2, PackageMinus } from "lucide-react";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getDashboardStats } from "@/lib/data/admin";
 import { formatDate, formatEGP } from "@/lib/format";
 import { LOW_STOCK_THRESHOLD, ORDER_STATUSES } from "@/lib/constants";
 import { Card, PageHeader, StatCard, tableClasses } from "@/components/admin/ui";
+import { buttonClasses } from "@/components/ui/button";
 import { StockEditor } from "@/components/admin/stock-editor";
 import { OrderStatusBadge } from "@/components/store/order-status";
 import en from "@/lib/i18n/dictionaries/en";
@@ -20,7 +21,15 @@ export default async function AdminOverviewPage() {
 
   return (
     <>
-      <PageHeader title="Overview" description="Store performance at a glance. Revenue excludes cancelled orders." />
+      <PageHeader
+        title="Overview"
+        description="Store performance at a glance. Revenue excludes cancelled orders."
+        actions={
+          <Link href="/admin/stock" className={buttonClasses("primary", "md")}>
+            <PackageMinus className="h-4 w-4" /> Record a sale
+          </Link>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -55,7 +64,7 @@ export default async function AdminOverviewPage() {
         ))}
       </div>
 
-      <div className="mt-8 grid gap-6 2xl:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 2xl:grid-cols-2">
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-semibold">Recent orders</h2>

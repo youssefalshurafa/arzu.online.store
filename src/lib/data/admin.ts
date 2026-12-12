@@ -113,6 +113,53 @@ export async function getAdminProducts(filter: AdminProductFilter) {
   };
 }
 
+/** One stock count of a product for the Quick stock screen: a size, or linked sizes (e.g. "S/M"). */
+export type QuickStockEntry = { key: string; variantId: string; label: string; linked: boolean; stock: number };
+export type QuickStockProduct = {
+  id: string;
+  modelCode: string;
+  titleEn: string;
+  titleAr: string;
+  image: string | null;
+  isActive: boolean;
+  entries: QuickStockEntry[];
+};
+
+function quickStockEntries(variants: { id: string; productId: string; stockGroup: string | null; size: string; color: string | null; stock: number }[]): QuickStockEntry[] {
+  return stockEntries(sortSizes(variants)).map((entry) => {
+    const colors = [...new Set(entry.variants.map((v) => v.color).filter(Boolean))];
+    return {
+      key: entry.key,
+      // Any size of a linked group stands for the whole group in stock writes.
+      variantId: entry.variants[0].id,
+      label: [entry.sizes.join("/"), ...colors].join(" · "),
+      linked: entry.linked,
+      stock: entry.stock,
+    };
+  });
+}
+
+/** Every product (hidden ones too) with its stock counts, for searching on the Quick stock screen. */
+export async function getQuickStockProducts(): Promise<QuickStockProduct[]> {
+  const products = await db.product.findMany({
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      modelCode: true,
+      titleEn: true,
+      titleAr: true,
+      images: true,
+      isActive: true,
+      variants: { select: { id: true, productId: true, stockGroup: true, size: true, color: true, stock: true } },
+    },
+  });
+  return products.map(({ images, variants, ...product }) => ({
+    ...product,
+    image: images[0] ?? null,
+    entries: quickStockEntries(variants),
+  }));
+}
+
 export async function getAdminProduct(id: string) {
   const product = await db.product.findUnique({
     where: { id },
