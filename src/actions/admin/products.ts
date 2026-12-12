@@ -8,6 +8,7 @@ import { TAGS } from "@/lib/data/tags";
 import { productInputSchema } from "@/lib/validation";
 import { slugify } from "@/lib/utils";
 import { sortSizes } from "@/lib/constants";
+import { stockScope } from "@/lib/stock";
 import { Prisma } from "@/generated/prisma/client";
 
 export type ProductFormState = {
@@ -15,7 +16,7 @@ export type ProductFormState = {
   fieldErrors?: Record<string, string>;
   savedAt?: number;
   /** Variants as saved (with ids), so the edit form stays in sync with the database. */
-  variants?: { id: string; size: string; color: string | null; sku: string; stock: number }[];
+  variants?: { id: string; size: string; color: string | null; sku: string; stock: number; stockGroup: string | null }[];
 };
 
 function parseJsonArray(value: FormDataEntryValue | null): unknown[] {
@@ -71,10 +72,24 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   const slug = slugify(input.slug || `${input.titleEn}-${input.modelCode}`);
   if (!slug) return { fieldErrors: { slug: "Slug could not be generated from the title" } };
 
-  const variants = input.variants.map((v) => ({
-    ...v,
-    sku: (v.sku || buildSku(input.modelCode, v.size, v.color)).toUpperCase(),
-  }));
+  // Linked sizes: a group needs at least two sizes, and every size in it gets the same
+  // count (the lowest one sent, so a mismatch can never create stock).
+  const groups = new Map<string, { sizes: number; stock: number }>();
+  for (const v of input.variants) {
+    if (!v.stockGroup) continue;
+    const group = groups.get(v.stockGroup);
+    groups.set(v.stockGroup, { sizes: (group?.sizes ?? 0) + 1, stock: Math.min(group?.stock ?? v.stock, v.stock) });
+  }
+  const variants = input.variants.map((v) => {
+    const group = v.stockGroup ? groups.get(v.stockGroup) : undefined;
+    const linked = group && group.sizes >= 2;
+    return {
+      ...v,
+      stockGroup: linked ? v.stockGroup : null,
+      stock: linked ? group.stock : v.stock,
+      sku: (v.sku || buildSku(input.modelCode, v.size, v.color)).toUpperCase(),
+    };
+  });
 
   const [modelTaken, slugTaken, skuTaken] = await Promise.all([
     db.product.findFirst({ where: { modelCode: input.modelCode, ...(id ? { NOT: { id } } : {}) }, select: { id: true } }),
@@ -111,7 +126,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
       const created = await db.product.create({
         data: {
           ...data,
-          variants: { create: variants.map(({ size, color, sku, stock }) => ({ size, color, sku, stock })) },
+          variants: { create: variants.map(({ size, color, sku, stock, stockGroup }) => ({ size, color, sku, stock, stockGroup })) },
         },
         select: { id: true },
       });
@@ -134,7 +149,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
         await tx.product.update({ where: { id }, data });
 
         for (const variant of variants) {
-          const values = { size: variant.size, color: variant.color, sku: variant.sku, stock: variant.stock };
+          const values = { size: variant.size, color: variant.color, sku: variant.sku, stock: variant.stock, stockGroup: variant.stockGroup };
           if (variant.id && existing.variants.some((v) => v.id === variant.id)) {
             await tx.productVariant.update({ where: { id: variant.id }, data: values });
           } else {
@@ -157,7 +172,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 
   const saved = await db.productVariant.findMany({
     where: { productId: id! },
-    select: { id: true, size: true, color: true, sku: true, stock: true },
+    select: { id: true, size: true, color: true, sku: true, stock: true, stockGroup: true },
   });
   return { savedAt: Date.now(), variants: sortSizes(saved) };
 }
@@ -195,11 +210,13 @@ export async function updateVariantStock(variantId: string, _prev: StockFormStat
   const stock = Number(formData.get("stock"));
   if (!Number.isInteger(stock) || stock < 0 || stock > 100_000) return { error: "Enter a whole number ≥ 0" };
 
-  const variant = await db.productVariant.update({
+  const variant = await db.productVariant.findUnique({
     where: { id: variantId },
-    data: { stock },
-    select: { product: { select: { slug: true } } },
+    select: { id: true, productId: true, stockGroup: true, product: { select: { slug: true } } },
   });
+  if (!variant) return { error: "This size no longer exists" };
+  // Linked sizes share one count: set it on every size of the group in one statement.
+  await db.productVariant.updateMany({ where: stockScope(variant), data: { stock } });
   invalidateProduct(variant.product.slug);
   refresh();
   return { savedAt: Date.now() };

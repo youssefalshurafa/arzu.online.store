@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Eye, EyeOff, Pencil, Plus, Star } from "lucide-react";
+import { Eye, EyeOff, Link2, Pencil, Plus, Star } from "lucide-react";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getAdminProducts } from "@/lib/data/admin";
 import { toggleProductActive, toggleProductFeatured } from "@/actions/admin/products";
 import { formatEGP } from "@/lib/format";
 import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
+import { stockEntries } from "@/lib/stock";
 import { PageHeader, Pagination, tableClasses } from "@/components/admin/ui";
 import { ProductImage } from "@/components/store/product-image";
 import { buttonClasses } from "@/components/ui/button";
@@ -132,20 +133,21 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                 </td>
                 <td className={tableClasses.td}>
                   <div className="flex flex-wrap gap-1">
-                    {product.variants.map((v) => (
+                    {stockEntries(product.variants).map((entry) => (
                       <span
-                        key={v.id}
+                        key={entry.key}
                         className={cn(
-                          "rounded-md px-1.5 py-0.5 text-xs ring-1 ring-inset",
-                          v.stock === 0
+                          "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ring-1 ring-inset",
+                          entry.stock === 0
                             ? "bg-danger/5 text-danger ring-danger/20"
-                            : v.stock <= LOW_STOCK_THRESHOLD
+                            : entry.stock <= LOW_STOCK_THRESHOLD
                               ? "bg-amber-50 text-amber-800 ring-amber-200"
                               : "bg-sand text-ink-soft ring-line",
                         )}
-                        title={v.color ?? undefined}
+                        title={entry.linked ? `${entry.sizes.join(" + ")} are linked and share one stock count` : (entry.variants[0].color ?? undefined)}
                       >
-                        {v.size} <b>{v.stock}</b>
+                        {entry.linked && <Link2 className="h-3 w-3" aria-label="Linked sizes" />}
+                        {entry.sizes.join("/")} <b>{entry.stock}</b>
                       </span>
                     ))}
                   </div>

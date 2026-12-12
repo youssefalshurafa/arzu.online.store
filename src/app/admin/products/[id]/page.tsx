@@ -59,7 +59,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
           images: product.images,
           isFeatured: product.isFeatured,
           isActive: product.isActive,
-          variants: product.variants.map((v) => ({ id: v.id, size: v.size, color: v.color, sku: v.sku, stock: v.stock })),
+          variants: product.variants.map((v) => ({ id: v.id, size: v.size, color: v.color, sku: v.sku, stock: v.stock, stockGroup: v.stockGroup })),
         }}
       />
     </>

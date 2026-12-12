@@ -2,7 +2,7 @@
 
 import { actionFormProps } from "@/lib/submit-without-reset";
 import { useActionState, useState } from "react";
-import { ArrowDown, ArrowUp, CircleCheck, Plus, Trash, TriangleExclamationPoint } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleCheck, Link2, Link2Off, Plus, Trash, TriangleExclamationPoint } from "lucide-react";
 import { saveProduct, type ProductFormState } from "@/actions/admin/products";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -11,7 +11,9 @@ import { PLUS_SIZES, REGULAR_SIZES } from "@/lib/constants";
 import { slugify } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
-type VariantRow = { key: string; id?: string; size: string; color: string; sku: string; stock: number };
+/** `stockGroup`: sizes with the same value are one physical piece and share one stock count. */
+type VariantRow = { key: string; id?: string; size: string; color: string; sku: string; stock: number; stockGroup: string | null };
+type SavedVariant = { id: string; size: string; color: string | null; sku: string; stock: number; stockGroup: string | null };
 
 export type ProductFormProduct = {
   id: string;
@@ -27,7 +29,7 @@ export type ProductFormProduct = {
   images: string[];
   isFeatured: boolean;
   isActive: boolean;
-  variants: { id: string; size: string; color: string | null; sku: string; stock: number }[];
+  variants: SavedVariant[];
 };
 
 type ProductFormProps = {
@@ -37,6 +39,32 @@ type ProductFormProps = {
 
 let rowCounter = 0;
 const newKey = () => `row-${++rowCounter}`;
+const newGroupId = () => `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+const toRow = (v: SavedVariant): VariantRow => ({
+  key: v.id,
+  id: v.id,
+  size: v.size,
+  color: v.color ?? "",
+  sku: v.sku,
+  stock: v.stock,
+  stockGroup: v.stockGroup,
+});
+
+/** A linked group needs two or more sizes: a size left alone in its group gets unlinked. */
+function tidyGroups(rows: VariantRow[]): VariantRow[] {
+  const sizes = new Map<string, number>();
+  for (const row of rows) if (row.stockGroup) sizes.set(row.stockGroup, (sizes.get(row.stockGroup) ?? 0) + 1);
+  return rows.map((row) => (row.stockGroup && (sizes.get(row.stockGroup) ?? 0) < 2 ? { ...row, stockGroup: null } : row));
+}
+
+// One colour per linked group, so several groups (e.g. S+M and XL+2XL) are easy to tell apart.
+const GROUP_STYLES = [
+  { bar: "border-s-rose", badge: "bg-rose-soft text-rose-dark ring-rose/30" },
+  { bar: "border-s-sky-400", badge: "bg-sky-50 text-sky-800 ring-sky-200" },
+  { bar: "border-s-amber-400", badge: "bg-amber-50 text-amber-800 ring-amber-200" },
+  { bar: "border-s-emerald-400", badge: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+];
 
 export function ProductForm({ categories, product }: ProductFormProps) {
   const [state, action, pending] = useActionState(saveProduct, {} as ProductFormState);
@@ -56,15 +84,18 @@ export function ProductForm({ categories, product }: ProductFormProps) {
     isActive: product?.isActive ?? true,
   });
   const [images, setImages] = useState<string[]>(product?.images.length ? product.images : [""]);
-  const [variants, setVariants] = useState<VariantRow[]>(
-    product?.variants.map((v) => ({ key: v.id, id: v.id, size: v.size, color: v.color ?? "", sku: v.sku, stock: v.stock })) ?? [],
-  );
+  const [variants, setVariants] = useState<VariantRow[]>(product?.variants.map(toRow) ?? []);
+  // Rows ticked for linking, and the "which count?" question when their counts differ.
+  const [selected, setSelected] = useState<string[]>([]);
+  const [linkPrompt, setLinkPrompt] = useState<{ keys: string[]; stock: number } | null>(null);
 
   // After a successful save, adopt the saved variant rows (new rows now have database ids).
   const [syncedAt, setSyncedAt] = useState<number | undefined>(undefined);
   if (state.savedAt && state.savedAt !== syncedAt && state.variants) {
     setSyncedAt(state.savedAt);
-    setVariants(state.variants.map((v) => ({ key: v.id, id: v.id, size: v.size, color: v.color ?? "", sku: v.sku, stock: v.stock })));
+    setVariants(state.variants.map(toRow));
+    setSelected([]);
+    setLinkPrompt(null);
   }
 
   const set = (field: keyof typeof values) => (event: { target: { value: string } }) =>
@@ -75,12 +106,55 @@ export function ProductForm({ categories, product }: ProductFormProps) {
       const existing = new Set(rows.map((r) => `${r.size}|${r.color}`));
       const additions = sizes
         .filter((size) => !existing.has(`${size}|`))
-        .map((size) => ({ key: newKey(), size, color: "", sku: "", stock: 0 }));
+        .map((size) => ({ key: newKey(), size, color: "", sku: "", stock: 0, stockGroup: null }));
       return [...rows, ...additions];
     });
 
   const updateVariant = (key: string, patch: Partial<VariantRow>) =>
     setVariants((rows) => rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+
+  /** Sets the count of a size, and of every size linked to it. */
+  const setStock = (target: VariantRow, stock: number) =>
+    setVariants((rows) =>
+      rows.map((row) => (row.key === target.key || (target.stockGroup && row.stockGroup === target.stockGroup) ? { ...row, stock } : row)),
+    );
+
+  /** Gives a size its own count again; it keeps the current number. */
+  const unlink = (key: string) => setVariants((rows) => tidyGroups(rows.map((row) => (row.key === key ? { ...row, stockGroup: null } : row))));
+
+  const removeRow = (key: string) => {
+    setVariants((rows) => tidyGroups(rows.filter((row) => row.key !== key)));
+    setSelected((keys) => keys.filter((k) => k !== key));
+    setLinkPrompt(null);
+  };
+
+  const toggleSelected = (key: string, checked: boolean) => {
+    setSelected((keys) => (checked ? [...keys, key] : keys.filter((k) => k !== key)));
+    setLinkPrompt(null);
+  };
+
+  // Linking joins the ticked sizes plus every size already linked to one of them.
+  const tickedGroups = new Set(variants.filter((row) => selected.includes(row.key) && row.stockGroup).map((row) => row.stockGroup));
+  const linkTargets = variants.filter((row) => selected.includes(row.key) || (row.stockGroup && tickedGroups.has(row.stockGroup)));
+  const alreadyOneGroup = Boolean(linkTargets[0]?.stockGroup) && linkTargets.every((row) => row.stockGroup === linkTargets[0].stockGroup);
+  const canLink = linkTargets.length >= 2 && !alreadyOneGroup;
+  const sizeList = (rows: VariantRow[]) => rows.map((row) => row.size || "?").join(" + ");
+
+  const applyLink = (keys: string[], stock: number) => {
+    const group = newGroupId();
+    setVariants((rows) => tidyGroups(rows.map((row) => (keys.includes(row.key) ? { ...row, stockGroup: group, stock } : row))));
+    setSelected([]);
+    setLinkPrompt(null);
+  };
+
+  const startLink = () => {
+    const counts = [...new Set(linkTargets.map((row) => row.stock))];
+    const keys = linkTargets.map((row) => row.key);
+    if (counts.length === 1) applyLink(keys, counts[0]);
+    else setLinkPrompt({ keys, stock: Math.min(...counts) });
+  };
+
+  const groupOrder = [...new Set(variants.map((row) => row.stockGroup).filter((g): g is string => Boolean(g)))];
 
   const moveImage = (index: number, delta: number) =>
     setImages((list) => {
@@ -92,7 +166,8 @@ export function ProductForm({ categories, product }: ProductFormProps) {
     });
 
   const suggestedSlug = slugify(`${values.titleEn}-${values.modelCode}`);
-  const totalStock = variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+  // Linked sizes are one piece: count each group once.
+  const totalStock = [...new Map(variants.map((v) => [v.stockGroup ?? v.key, Number(v.stock) || 0])).values()].reduce((a, b) => a + b, 0);
 
   return (
     <form {...actionFormProps(action)} className="grid gap-6 xl:grid-cols-[1fr_22rem]">
@@ -102,7 +177,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         type="hidden"
         name="variants"
         value={JSON.stringify(
-          variants.map(({ id, size, color, sku, stock }) => ({ id, size, color, sku, stock: Number(stock) || 0 })),
+          variants.map(({ id, size, color, sku, stock, stockGroup }) => ({ id, size, color, sku, stock: Number(stock) || 0, stockGroup })),
         )}
       />
 
@@ -180,7 +255,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
                 type="button"
                 size="sm"
                 variant="secondary"
-                onClick={() => setVariants((rows) => [...rows, { key: newKey(), size: "", color: "", sku: "", stock: 0 }])}
+                onClick={() => setVariants((rows) => [...rows, { key: newKey(), size: "", color: "", sku: "", stock: 0, stockGroup: null }])}
               >
                 <Plus className="h-4 w-4" /> Row
               </Button>
@@ -192,66 +267,167 @@ export function ProductForm({ categories, product }: ProductFormProps) {
               No sizes yet. Add S / M / L or XL / 2XL / 3XL above.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-136 text-sm">
-                <thead className="text-xs uppercase tracking-wider text-muted">
-                  <tr>
-                    <th className="pb-2 text-start font-medium">Size</th>
-                    <th className="pb-2 text-start font-medium">Colour (optional)</th>
-                    <th className="pb-2 text-start font-medium">SKU (auto if empty)</th>
-                    <th className="pb-2 text-start font-medium">Stock</th>
-                    <th className="pb-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {variants.map((row) => (
-                    <tr key={row.key}>
-                      <td className="py-1 pe-2">
-                        <Input
-                          aria-label="Size"
-                          value={row.size}
-                          onChange={(e) => updateVariant(row.key, { size: e.target.value.toUpperCase() })}
-                          className="w-20 max-w-20 uppercase"
-                          required
-                        />
-                      </td>
-                      <td className="py-1 pe-2">
-                        <Input aria-label="Colour" value={row.color} onChange={(e) => updateVariant(row.key, { color: e.target.value })} />
-                      </td>
-                      <td className="py-1 pe-2">
-                        <Input
-                          aria-label="SKU"
-                          value={row.sku}
-                          placeholder={values.modelCode && row.size ? `ARZ-${values.modelCode}-${row.size}` : ""}
-                          onChange={(e) => updateVariant(row.key, { sku: e.target.value.toUpperCase() })}
-                          className="font-mono text-xs"
-                        />
-                      </td>
-                      <td className="py-1 pe-2">
-                        <Input
-                          aria-label="Stock"
-                          type="number"
-                          min={0}
-                          value={row.stock}
-                          onChange={(e) => updateVariant(row.key, { stock: Math.max(0, Number(e.target.value) || 0) })}
-                          className={cn("w-24 max-w-24", row.stock === 0 && "text-danger")}
-                        />
-                      </td>
-                      <td className="py-1 text-end">
-                        <button
-                          type="button"
-                          onClick={() => setVariants((rows) => rows.filter((r) => r.key !== row.key))}
-                          className="rounded-md p-2 text-muted hover:bg-sand hover:text-danger"
-                          aria-label={`Remove size ${row.size}`}
-                        >
-                          <Trash className="h-4 w-4" />
-                        </button>
-                      </td>
+            <>
+              {linkPrompt ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl bg-sand/60 px-3 py-2 text-sm" role="group" aria-label="Shared stock count">
+                  <span>
+                    These sizes have different counts (
+                    {variants
+                      .filter((row) => linkPrompt.keys.includes(row.key))
+                      .map((row) => `${row.size || "?"}: ${row.stock}`)
+                      .join(", ")}
+                    ). How many pieces are in stock for all of them together?
+                  </span>
+                  <Input
+                    type="number"
+                    min={0}
+                    aria-label="Shared stock"
+                    value={linkPrompt.stock}
+                    onChange={(e) => setLinkPrompt({ ...linkPrompt, stock: Math.max(0, Number(e.target.value) || 0) })}
+                    onKeyDown={(e) => {
+                      // Enter links the sizes instead of submitting the whole product form.
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        applyLink(linkPrompt.keys, linkPrompt.stock);
+                      }
+                    }}
+                    className="h-9 w-24 max-w-24"
+                    autoFocus
+                  />
+                  <Button type="button" size="sm" onClick={() => applyLink(linkPrompt.keys, linkPrompt.stock)}>
+                    <Link2 className="h-4 w-4" /> Link sizes
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setLinkPrompt(null)}>
+                    Cancel
+                  </Button>
+                </div>
+              ) : selected.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl bg-sand/60 px-3 py-2 text-sm">
+                  {canLink ? (
+                    <Button type="button" size="sm" onClick={startLink}>
+                      <Link2 className="h-4 w-4" /> Link {sizeList(linkTargets)} — one piece, shared stock
+                    </Button>
+                  ) : (
+                    <span className="text-muted">
+                      {alreadyOneGroup ? "These sizes are already linked." : "Tick at least two sizes to link them."}
+                    </span>
+                  )}
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
+                    Clear
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-xs text-muted">
+                  Is one physical piece sold as two sizes (e.g. S and M)? Tick those sizes and link them: customers still choose each size,
+                  but they share one stock count.
+                </p>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-152 text-sm">
+                  <thead className="text-xs uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="w-10 pb-2 ps-3 text-start font-medium">
+                        <span className="sr-only">Select to link</span>
+                      </th>
+                      <th className="pb-2 text-start font-medium">Size</th>
+                      <th className="pb-2 text-start font-medium">Colour (optional)</th>
+                      <th className="pb-2 text-start font-medium">SKU (auto if empty)</th>
+                      <th className="pb-2 text-start font-medium">Stock</th>
+                      <th className="pb-2" />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {variants.map((row) => {
+                      const groupIndex = row.stockGroup ? groupOrder.indexOf(row.stockGroup) : -1;
+                      const style = groupIndex >= 0 ? GROUP_STYLES[groupIndex % GROUP_STYLES.length] : null;
+                      const members = row.stockGroup ? variants.filter((r) => r.stockGroup === row.stockGroup) : [];
+                      // The group's one shared number is edited on its first size.
+                      const showsStock = !row.stockGroup || members[0]?.key === row.key;
+                      return (
+                        <tr key={row.key} className={cn(style && "bg-sand/30")}>
+                          <td className={cn("border-s-4 py-1 ps-2 pe-2", style ? style.bar : "border-s-transparent")}>
+                            <input
+                              type="checkbox"
+                              checked={selected.includes(row.key)}
+                              onChange={(e) => toggleSelected(row.key, e.target.checked)}
+                              aria-label={`Select size ${row.size || "(no size)"} to link`}
+                              className="h-4 w-4 accent-ink"
+                            />
+                          </td>
+                          <td className="py-1 pe-2">
+                            <Input
+                              aria-label="Size"
+                              value={row.size}
+                              onChange={(e) => updateVariant(row.key, { size: e.target.value.toUpperCase() })}
+                              className="w-20 max-w-20 uppercase"
+                              required
+                            />
+                          </td>
+                          <td className="py-1 pe-2">
+                            <Input aria-label="Colour" value={row.color} onChange={(e) => updateVariant(row.key, { color: e.target.value })} />
+                          </td>
+                          <td className="py-1 pe-2">
+                            <Input
+                              aria-label="SKU"
+                              value={row.sku}
+                              placeholder={values.modelCode && row.size ? `ARZ-${values.modelCode}-${row.size}` : ""}
+                              onChange={(e) => updateVariant(row.key, { sku: e.target.value.toUpperCase() })}
+                              className="font-mono text-xs"
+                            />
+                          </td>
+                          <td className="py-1 pe-2">
+                            {showsStock ? (
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  aria-label={row.stockGroup ? `Shared stock for ${sizeList(members)}` : "Stock"}
+                                  type="number"
+                                  min={0}
+                                  value={row.stock}
+                                  onChange={(e) => setStock(row, Math.max(0, Number(e.target.value) || 0))}
+                                  className={cn("w-24 max-w-24", row.stock === 0 && "text-danger")}
+                                />
+                                {style && (
+                                  <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ring-1 ring-inset", style.badge)}>
+                                    <Link2 className="h-3 w-3" /> {sizeList(members)} shared
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              style && (
+                                <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ring-1 ring-inset", style.badge)}>
+                                  <Link2 className="h-3 w-3" /> Shares stock with {members[0].size || "?"}
+                                </span>
+                              )
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap py-1 text-end">
+                            {row.stockGroup && (
+                              <button
+                                type="button"
+                                onClick={() => unlink(row.key)}
+                                className="rounded-md p-2 text-muted hover:bg-sand hover:text-ink"
+                                aria-label={`Unlink size ${row.size}`}
+                                title="Unlink: this size gets its own stock count (it keeps the current number)"
+                              >
+                                <Link2Off className="h-4 w-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeRow(row.key)}
+                              className="rounded-md p-2 text-muted hover:bg-sand hover:text-danger"
+                              aria-label={`Remove size ${row.size}`}
+                            >
+                              <Trash className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
 

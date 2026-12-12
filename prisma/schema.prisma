@@ -126,6 +126,9 @@ model ProductVariant {
   color      String?
   sku        String      @unique
   stock      Int         @default(0)
+  /// Sizes of the same product with the same stockGroup are one physical piece and share one
+  /// stock count (e.g. S and M). `stock` is kept equal on every size of the group. Null = own stock.
+  stockGroup String?
   orderItems OrderItem[]
 
   @@unique([productId, size, color])

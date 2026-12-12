@@ -1,7 +1,8 @@
 import "server-only";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
-import { ADMIN_PAGE_SIZE, LOW_STOCK_THRESHOLD, sortSizes } from "@/lib/constants";
+import { ADMIN_PAGE_SIZE, LOW_STOCK_THRESHOLD, sortSizeLabels, sortSizes } from "@/lib/constants";
+import { stockEntries } from "@/lib/stock";
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
 
@@ -19,12 +20,14 @@ export async function getDashboardStats() {
     db.order.aggregate({ where: { status: { not: "CANCELLED" }, createdAt: { gte: startOfMonth } }, _sum: { total: true } }),
     db.order.aggregate({ where: { status: "DELIVERED" }, _sum: { total: true } }),
     db.order.groupBy({ by: ["status"], _count: { _all: true } }),
+    // All low sizes (a small list), so linked sizes can be combined before taking the top 12.
     db.productVariant.findMany({
       where: { stock: { lte: LOW_STOCK_THRESHOLD } },
-      orderBy: [{ stock: "asc" }],
-      take: 12,
+      orderBy: [{ stock: "asc" }, { productId: "asc" }],
       select: {
         id: true,
+        productId: true,
+        stockGroup: true,
         size: true,
         color: true,
         stock: true,
@@ -43,7 +46,12 @@ export async function getDashboardStats() {
   const counts = Object.fromEntries(statusCounts.map((row) => [row.status, row._count._all])) as Partial<
     Record<OrderStatus, number>
   >;
-  const lowStockCount = await db.productVariant.count({ where: { stock: { lte: LOW_STOCK_THRESHOLD } } });
+  // Linked sizes share one count: list and count each group once ("S/M").
+  const lowStockEntries = stockEntries(lowStock).map((entry) => ({
+    ...entry.variants[0],
+    size: sortSizeLabels(entry.sizes).join("/"),
+    linked: entry.linked,
+  }));
 
   return {
     totalRevenue: revenue._sum.total ?? 0,
@@ -51,8 +59,8 @@ export async function getDashboardStats() {
     monthRevenue: monthRevenue._sum.total ?? 0,
     deliveredRevenue: delivered._sum.total ?? 0,
     statusCounts: counts,
-    lowStock,
-    lowStockCount,
+    lowStock: lowStockEntries.slice(0, 12),
+    lowStockCount: lowStockEntries.length,
     recentOrders,
     productCount,
   };
@@ -92,7 +100,7 @@ export async function getAdminProducts(filter: AdminProductFilter) {
         isActive: true,
         isFeatured: true,
         category: { select: { nameEn: true, parent: { select: { nameEn: true } } } },
-        variants: { select: { id: true, size: true, color: true, stock: true } },
+        variants: { select: { id: true, productId: true, stockGroup: true, size: true, color: true, stock: true } },
       },
     }),
   ]);

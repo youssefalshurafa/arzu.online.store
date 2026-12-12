@@ -2,6 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { db } from "@/lib/db";
+import { returnStock, takeStock } from "@/lib/stock";
 import { assertAdmin } from "@/lib/auth-guard";
 import { TAGS } from "@/lib/data/tags";
 import { ORDER_STATUSES } from "@/lib/constants";
@@ -33,7 +34,13 @@ export async function updateOrderStatus(orderId: string, _prev: OrderStatusState
           status: true,
           paymentMethod: true,
           items: {
-            select: { variantId: true, quantity: true, size: true, titleEn: true, product: { select: { slug: true } } },
+            select: {
+              quantity: true,
+              size: true,
+              titleEn: true,
+              product: { select: { slug: true } },
+              variant: { select: { id: true, productId: true, stockGroup: true } },
+            },
           },
         },
       });
@@ -41,21 +48,16 @@ export async function updateOrderStatus(orderId: string, _prev: OrderStatusState
       if (order.status === next) return [];
 
       const lines = order.items
-        .filter((item) => item.variantId)
-        .sort((a, b) => a.variantId!.localeCompare(b.variantId!));
+        .filter((item) => item.variant)
+        .sort((a, b) => a.variant!.id.localeCompare(b.variant!.id));
       const slugs = lines.map((item) => item.product?.slug).filter((s): s is string => Boolean(s));
 
+      // Linked sizes (one physical piece) move together: the whole group is restored or deducted.
       if (next === "CANCELLED") {
-        for (const item of lines) {
-          await tx.productVariant.update({ where: { id: item.variantId! }, data: { stock: { increment: item.quantity } } });
-        }
+        for (const item of lines) await returnStock(tx, item.variant!, item.quantity);
       } else if (order.status === "CANCELLED") {
         for (const item of lines) {
-          const result = await tx.productVariant.updateMany({
-            where: { id: item.variantId!, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity } },
-          });
-          if (result.count === 0) {
+          if (!(await takeStock(tx, item.variant!, item.quantity))) {
             throw new StockError(`Not enough stock to reopen this order: ${item.titleEn} (${item.size}).`);
           }
         }

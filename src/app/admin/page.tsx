@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Link2 } from "lucide-react";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getDashboardStats } from "@/lib/data/admin";
 import { formatDate, formatEGP } from "@/lib/format";
@@ -8,6 +9,7 @@ import { Card, PageHeader, StatCard, tableClasses } from "@/components/admin/ui"
 import { StockEditor } from "@/components/admin/stock-editor";
 import { OrderStatusBadge } from "@/components/store/order-status";
 import en from "@/lib/i18n/dictionaries/en";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -131,7 +133,13 @@ export default async function AdminOverviewPage() {
                         </p>
                       </td>
                       <td className={tableClasses.td}>
-                        <span className={variant.stock === 0 ? "font-semibold text-danger" : "font-medium"}>{variant.size}</span>
+                        <span
+                          className={cn("inline-flex items-center gap-1", variant.stock === 0 ? "font-semibold text-danger" : "font-medium")}
+                          title={variant.linked ? "Linked sizes: one piece, one shared stock count" : undefined}
+                        >
+                          {variant.linked && <Link2 className="h-3.5 w-3.5" aria-label="Linked sizes" />}
+                          {variant.size}
+                        </span>
                         {variant.color && <span className="text-xs text-muted"> · {variant.color}</span>}
                       </td>
                       <td className={tableClasses.td}>

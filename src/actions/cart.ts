@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { stockKey } from "@/lib/stock";
 import { MAX_QTY_PER_LINE } from "@/lib/constants";
 import { cartLineSchema } from "@/lib/validation";
 import { loadShippingZones, type ShippingZoneOption } from "@/lib/data/catalog";
@@ -35,26 +36,37 @@ export async function validateCart(input: { variantId: string; quantity: number;
   const items = parsed.data;
   const variants = await db.productVariant.findMany({
     where: { id: { in: items.map((i) => i.variantId) } },
-    select: { id: true, stock: true, product: { select: { price: true, isActive: true } } },
+    select: { id: true, productId: true, stockGroup: true, stock: true, product: { select: { price: true, isActive: true } } },
   });
   const byId = new Map(variants.map((v) => [v.id, v]));
 
-  const lines: ValidatedCartLine[] = [];
+  // Linked sizes share one count (1×S + 1×M uses 2), so stock is tracked per stock key,
+  // filled line by line in cart order.
+  const used = new Map<string, number>();
+  const kept: { item: (typeof items)[number]; key: string; stock: number; price: number; quantity: number }[] = [];
   const removedVariantIds: string[] = [];
   let changed = false;
 
   for (const item of items) {
     const variant = byId.get(item.variantId);
-    if (!variant || !variant.product.isActive || variant.stock <= 0) {
+    const key = variant ? stockKey(variant) : "";
+    const left = variant ? variant.stock - (used.get(key) ?? 0) : 0;
+    if (!variant || !variant.product.isActive || left <= 0) {
       removedVariantIds.push(item.variantId);
       changed = true;
       continue;
     }
-    const maxQuantity = Math.min(variant.stock, MAX_QTY_PER_LINE);
-    const quantity = Math.min(item.quantity, maxQuantity);
-    if (quantity !== item.quantity || variant.product.price !== item.price) changed = true;
-    lines.push({ variantId: item.variantId, price: variant.product.price, maxQuantity, quantity });
+    const quantity = Math.min(item.quantity, left, MAX_QTY_PER_LINE);
+    used.set(key, (used.get(key) ?? 0) + quantity);
+    kept.push({ item, key, stock: variant.stock, price: variant.product.price, quantity });
   }
+
+  const lines: ValidatedCartLine[] = kept.map(({ item, key, stock, price, quantity }) => {
+    // Room for this line = the shared count minus what its linked sizes in the cart already take.
+    const maxQuantity = Math.min(stock - (used.get(key)! - quantity), MAX_QTY_PER_LINE);
+    if (quantity !== item.quantity || price !== item.price) changed = true;
+    return { variantId: item.variantId, price, maxQuantity, quantity };
+  });
 
   return { lines, removedVariantIds, changed };
 }

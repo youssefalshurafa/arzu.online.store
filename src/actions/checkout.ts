@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { takeStock } from "@/lib/stock";
 import { TAGS } from "@/lib/data/tags";
 import { localePath, isLocale, type Locale } from "@/lib/i18n/config";
 import { loadDictionary } from "@/lib/i18n/dictionaries";
@@ -104,6 +105,8 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
         where: { id: { in: variantIds } },
         select: {
           id: true,
+          productId: true,
+          stockGroup: true,
           size: true,
           color: true,
           product: {
@@ -123,12 +126,10 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
           throw new CheckoutError(dict.checkout.unavailableRemoved);
         }
 
-        // Atomic conditional decrement: succeeds only if enough stock remains.
-        const updated = await tx.productVariant.updateMany({
-          where: { id: variantId, stock: { gte: quantity } },
-          data: { stock: { decrement: quantity } },
-        });
-        if (updated.count === 0) {
+        // Atomic conditional decrement: succeeds only if enough stock remains. Linked sizes
+        // (e.g. S and M, one physical piece) are decremented together; throwing below rolls
+        // back any partial update.
+        if (!(await takeStock(tx, variant, quantity))) {
           const current = await tx.productVariant.findUnique({ where: { id: variantId }, select: { stock: true } });
           const title = locale === "ar" ? variant.product.titleAr : variant.product.titleEn;
           throw new CheckoutError(

@@ -88,6 +88,10 @@ export const variantInputSchema = z.object({
   color: trimmed(40).optional().transform((v) => v || null),
   sku: trimmed(40).optional().transform((v) => v || ""),
   stock: z.coerce.number().int().min(0, "Stock cannot be negative").max(100_000),
+  /** Sizes with the same value share one stock count (see src/lib/stock.ts). */
+  stockGroup: trimmed(40)
+    .nullish()
+    .transform((v) => v || null),
 });
 
 export const productInputSchema = z
