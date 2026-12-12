@@ -4,6 +4,7 @@ import { cormorant, geist, plexArabic } from "../fonts";
 import { Header } from "@/components/store/header";
 import { Footer } from "@/components/store/footer";
 import { CartDrawer } from "@/components/store/cart-drawer";
+import { ContactBubble } from "@/components/store/contact-bubble";
 import { DictionaryProvider } from "@/components/providers/dictionary-provider";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getSiteContent } from "@/lib/content/queries";
@@ -48,6 +49,7 @@ export default async function StoreRootLayout({ children }: LayoutProps<"/[lang]
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
+          <ContactBubble />
           <CartDrawer shipping={shipping} />
         </DictionaryProvider>
       </body>

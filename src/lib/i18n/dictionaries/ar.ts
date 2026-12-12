@@ -272,6 +272,15 @@ const ar: Dictionary = {
     whatsapp: "واتساب",
     rights: "جميع الحقوق محفوظة.",
   },
+  contactBubble: {
+    label: "تواصل معنا",
+    title: "كلمنا على",
+    whatsapp: "واتساب",
+    messenger: "ماسنجر",
+    close: "إغلاق",
+    message: "أهلاً ARZU، عندي استفسار.",
+    productMessage: "أهلاً ARZU، عندي استفسار عن المنتج ده:",
+  },
   validation: {
     required: "الخانة دي مطلوبة.",
     name: "من فضلك اكتبي اسمك بالكامل.",

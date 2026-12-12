@@ -271,6 +271,15 @@ const en = {
     whatsapp: "WhatsApp",
     rights: "All rights reserved.",
   },
+  contactBubble: {
+    label: "Contact us",
+    title: "Chat with us on",
+    whatsapp: "WhatsApp",
+    messenger: "Messenger",
+    close: "Close",
+    message: "Hi ARZU, I have a question.",
+    productMessage: "Hi ARZU, I have a question about this product:",
+  },
   validation: {
     required: "This field is required.",
     name: "Please enter your full name.",
