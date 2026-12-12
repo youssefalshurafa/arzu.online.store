@@ -4,6 +4,12 @@ export const locales = ["en", "ar"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
+/**
+ * The visitor's own language choice (set by the language switcher). Without it, the store
+ * follows the phone's / browser's language; with it, the choice wins.
+ */
+export const LOCALE_COOKIE = "arzu-lang";
+
 export function isLocale(value: string | undefined | null): value is Locale {
   return value === "en" || value === "ar";
 }

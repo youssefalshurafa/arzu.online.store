@@ -2,7 +2,7 @@
 
 import { Globe } from "lucide-react";
 import { useDictionary } from "@/components/providers/dictionary-provider";
-import { localePath, stripLocale } from "@/lib/i18n/config";
+import { LOCALE_COOKIE, localePath, stripLocale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 
 /** Switches between /path (English) and /ar/path (Arabic), keeping the current page and query. */
@@ -16,6 +16,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       lang={target}
       onClick={() => {
         const { pathname, search } = window.location;
+        // Remember the choice, so the store stops following the phone's language.
+        document.cookie = `${LOCALE_COOKIE}=${target}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
         // A full navigation, because the root layout (lang/dir) changes.
         window.location.assign(localePath(target, stripLocale(pathname)) + search);
       }}
