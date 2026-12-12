@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClipboardList, FileText, LayoutDashboard, LayoutTemplate, Package, PackageMinus, Tags, Truck, UserCog, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useOrderAlerts } from "@/components/admin/order-alerts";
 
 const links = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -22,6 +23,8 @@ type NavProps = { showAdmins?: boolean };
 
 /** The nav links; `pathname` is null while the current URL is not known yet (static shell). */
 export function AdminNavLinks({ pathname, showAdmins = false }: NavProps & { pathname: string | null }) {
+  // Orders waiting for confirmation, kept up to date by the new-order alerts.
+  const pending = useOrderAlerts()?.pending ?? 0;
   return (
     <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Admin">
       {links
@@ -41,6 +44,14 @@ export function AdminNavLinks({ pathname, showAdmins = false }: NavProps & { pat
             >
               <Icon className="h-4 w-4" strokeWidth={1.8} />
               {label}
+              {href === "/admin/orders" && pending > 0 && (
+                <span
+                  className="ms-auto min-w-5 rounded-full bg-rose px-1.5 text-center text-[11px] leading-5 font-semibold text-white"
+                  aria-label={`${pending} waiting for confirmation`}
+                >
+                  {pending}
+                </span>
+              )}
             </Link>
           );
         })}

@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { takeStock } from "@/lib/stock";
@@ -12,6 +13,8 @@ import { checkoutSchema } from "@/lib/validation";
 import { getPaymentProvider } from "@/lib/payments";
 import { loadShippingSettings } from "@/lib/data/settings";
 import { shippingFeeFor } from "@/lib/shipping-settings";
+import { sendNewOrderWhatsApp } from "@/lib/order-alerts";
+import { publicSiteOrigin } from "@/lib/site-url";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 export type CheckoutFieldErrors = Partial<
@@ -91,7 +94,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const [session, shippingSettings] = await Promise.all([auth(), loadShippingSettings()]);
   const userId = session?.user?.id ?? null;
 
-  let order: { id: string; orderNumber: string; accessToken: string; total: number };
+  let order: { id: string; orderNumber: string; accessToken: string; total: number; governorate: string };
   let touchedSlugs: string[] = [];
 
   try {
@@ -177,7 +180,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
           locale,
           items: { create: orderItems },
         },
-        select: { id: true, orderNumber: true, accessToken: true, total: true },
+        select: { id: true, orderNumber: true, accessToken: true, total: true, governorate: true },
       });
 
       return { created, slugs: [...new Set(variants.map((v) => v.product.slug))] };
@@ -193,6 +196,12 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   // Stock changed: refresh cached product data so storefront availability is current.
   updateTag(TAGS.products);
   for (const slug of touchedSlugs) updateTag(TAGS.product(slug));
+
+  // Tell the store on WhatsApp (if CallMeBot is set up), after the customer has their answer.
+  const origin = await publicSiteOrigin();
+  const pieces = [...quantities.values()].reduce((sum, quantity) => sum + quantity, 0);
+  const { id, orderNumber, total, governorate } = order;
+  after(() => sendNewOrderWhatsApp({ id, orderNumber, total, governorate, pieces, paymentMethod: input.paymentMethod }, origin));
 
   const confirmationPath = localePath(locale, `/order/${order.accessToken}`);
 

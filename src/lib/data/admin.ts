@@ -113,6 +113,37 @@ export async function getAdminProducts(filter: AdminProductFilter) {
   };
 }
 
+/** A recent order, as the admin's new-order alerts show it. */
+export type PulseOrder = { id: string; orderNumber: string; customerName: string; governorate: string; total: number; pieces: number; createdAt: string };
+
+/** What the admin pages check every few seconds: orders waiting for confirmation, and the latest orders. */
+export async function getOrderPulse(): Promise<{ pending: number; latest: PulseOrder[] }> {
+  const [pending, latest] = await Promise.all([
+    db.order.count({ where: { status: "PENDING" } }),
+    db.order.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: {
+        id: true,
+        orderNumber: true,
+        customerName: true,
+        governorate: true,
+        total: true,
+        createdAt: true,
+        items: { select: { quantity: true } },
+      },
+    }),
+  ]);
+  return {
+    pending,
+    latest: latest.map(({ items, createdAt, ...order }) => ({
+      ...order,
+      pieces: items.reduce((sum, item) => sum + item.quantity, 0),
+      createdAt: createdAt.toISOString(),
+    })),
+  };
+}
+
 /** One stock count of a product for the Quick stock screen: a size, or linked sizes (e.g. "S/M"). */
 export type QuickStockEntry = { key: string; variantId: string; label: string; linked: boolean; stock: number };
 export type QuickStockProduct = {
