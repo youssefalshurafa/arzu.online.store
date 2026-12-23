@@ -66,10 +66,11 @@ export async function getDashboardStats() {
   };
 }
 
-export type AdminProductFilter = { q?: string; status?: "active" | "inactive" | "low"; page?: number };
+export type AdminProductFilter = { q?: string; status?: "active" | "inactive" | "low"; page?: number; pageSize?: number };
 
 export async function getAdminProducts(filter: AdminProductFilter) {
   const page = Math.max(1, filter.page ?? 1);
+  const pageSize = filter.pageSize ?? ADMIN_PAGE_SIZE;
   const where: Prisma.ProductWhereInput = {};
   if (filter.q) {
     where.OR = [
@@ -87,8 +88,8 @@ export async function getAdminProducts(filter: AdminProductFilter) {
     db.product.findMany({
       where,
       orderBy: { updatedAt: "desc" },
-      skip: (page - 1) * ADMIN_PAGE_SIZE,
-      take: ADMIN_PAGE_SIZE,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
       select: {
         id: true,
         modelCode: true,
@@ -109,7 +110,7 @@ export async function getAdminProducts(filter: AdminProductFilter) {
     products: products.map((p) => ({ ...p, variants: sortSizes(p.variants) })),
     total,
     page,
-    pageCount: Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE)),
+    pageCount: Math.max(1, Math.ceil(total / pageSize)),
   };
 }
 

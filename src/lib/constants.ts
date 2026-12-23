@@ -55,3 +55,7 @@ export const SIZE_CHARTS: Record<SizeGuide, SizeChartRow[]> = {
 
 export const PAGE_SIZE = 12;
 export const ADMIN_PAGE_SIZE = 20;
+/** Admin products grid: more tiles per page, since each one is only a photo and a code. */
+export const ADMIN_GRID_PAGE_SIZE = 60;
+/** Remembers the admin's list/grid choice on the products page. */
+export const ADMIN_PRODUCTS_VIEW_COOKIE = "arzu-admin-products-view";

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Eye, EyeOff, Link2, Pencil, Plus, Star } from "lucide-react";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getAdminProducts } from "@/lib/data/admin";
 import { toggleProductActive, toggleProductFeatured } from "@/actions/admin/products";
 import { formatEGP } from "@/lib/format";
-import { LOW_STOCK_THRESHOLD } from "@/lib/constants";
+import { ADMIN_GRID_PAGE_SIZE, ADMIN_PAGE_SIZE, ADMIN_PRODUCTS_VIEW_COOKIE, LOW_STOCK_THRESHOLD } from "@/lib/constants";
 import { stockEntries } from "@/lib/stock";
 import { PageHeader, Pagination, tableClasses } from "@/components/admin/ui";
+import { ProductsViewToggle } from "@/components/admin/products-view-toggle";
 import { ProductImage } from "@/components/store/product-image";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -28,12 +30,24 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
   const statusParam = typeof params.status === "string" ? params.status : "";
   const status = statusParam === "active" || statusParam === "inactive" || statusParam === "low" ? statusParam : undefined;
   const page = Number(params.page) || 1;
+  // ?view= wins (the toggle's links); otherwise the last choice, remembered in a cookie.
+  const view =
+    params.view === "grid" || params.view === "list"
+      ? params.view
+      : (await cookies()).get(ADMIN_PRODUCTS_VIEW_COOKIE)?.value === "grid"
+        ? "grid"
+        : "list";
 
-  const { products, total, pageCount } = await getAdminProducts({ q: q || undefined, status, page });
+  const { products, total, pageCount } = await getAdminProducts({
+    q: q || undefined,
+    status,
+    page,
+    pageSize: view === "grid" ? ADMIN_GRID_PAGE_SIZE : ADMIN_PAGE_SIZE,
+  });
 
   const href = (overrides: Record<string, string | number | undefined>) => {
     const sp = new URLSearchParams();
-    const merged = { q, status, page, ...overrides };
+    const merged = { q, status, view: view === "grid" ? "grid" : undefined, page, ...overrides };
     for (const [key, value] of Object.entries(merged)) {
       if (value !== undefined && value !== "" && !(key === "page" && Number(value) <= 1)) sp.set(key, String(value));
     }
@@ -62,6 +76,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <form className="flex gap-2" action="/admin/products">
           {status && <input type="hidden" name="status" value={status} />}
+          {view === "grid" && <input type="hidden" name="view" value="grid" />}
           <input
             name="q"
             defaultValue={q}
@@ -86,8 +101,41 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
             </Link>
           ))}
         </div>
+        <ProductsViewToggle view={view} listHref={href({ view: "list", page: 1 })} gridHref={href({ view: "grid", page: 1 })} />
       </div>
 
+      {view === "grid" ? (
+        products.length === 0 ? (
+          <p className="rounded-2xl border border-line bg-surface px-4 py-12 text-center text-muted">No products found.</p>
+        ) : (
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8" aria-label="Products">
+            {products.map((product) => (
+              <li key={product.id}>
+                <Link href={`/admin/products/${product.id}`} className="group block" title={product.titleEn}>
+                  <div
+                    className={cn(
+                      "relative aspect-3/4 overflow-hidden rounded-xl bg-sand ring-1 ring-line transition group-hover:ring-ink",
+                      !product.isActive && "opacity-60",
+                    )}
+                  >
+                    <ProductImage
+                      src={product.images[0]}
+                      alt={product.titleEn}
+                      fill
+                      sizes="(min-width: 1280px) 12vw, (min-width: 1024px) 15vw, (min-width: 640px) 22vw, 33vw"
+                      className="object-cover"
+                    />
+                    {!product.isActive && (
+                      <span className="absolute start-1.5 top-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] text-white">Hidden</span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-center text-sm font-medium group-hover:underline">#{product.modelCode}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : (
       <div className={tableClasses.wrapper}>
         <table className={tableClasses.table}>
           <thead className={tableClasses.thead}>
@@ -189,6 +237,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
           </tbody>
         </table>
       </div>
+      )}
 
       <Pagination page={page} pageCount={pageCount} href={(p) => href({ page: p })} />
     </>
