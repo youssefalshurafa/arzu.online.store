@@ -59,3 +59,5 @@ export const ADMIN_PAGE_SIZE = 20;
 export const ADMIN_GRID_PAGE_SIZE = 60;
 /** Remembers the admin's list/grid choice on the products page. */
 export const ADMIN_PRODUCTS_VIEW_COOKIE = "arzu-admin-products-view";
+/** Remembers the admin's list/grid choice on the Quick stock page. */
+export const ADMIN_STOCK_VIEW_COOKIE = "arzu-admin-stock-view";

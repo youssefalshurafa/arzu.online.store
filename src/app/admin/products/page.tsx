@@ -9,7 +9,7 @@ import { formatEGP } from "@/lib/format";
 import { ADMIN_GRID_PAGE_SIZE, ADMIN_PAGE_SIZE, ADMIN_PRODUCTS_VIEW_COOKIE, LOW_STOCK_THRESHOLD } from "@/lib/constants";
 import { stockEntries } from "@/lib/stock";
 import { PageHeader, Pagination, tableClasses } from "@/components/admin/ui";
-import { ProductsViewToggle } from "@/components/admin/products-view-toggle";
+import { ViewToggle } from "@/components/admin/view-toggle";
 import { ProductImage } from "@/components/store/product-image";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -101,7 +101,12 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
             </Link>
           ))}
         </div>
-        <ProductsViewToggle view={view} listHref={href({ view: "list", page: 1 })} gridHref={href({ view: "grid", page: 1 })} />
+        <ViewToggle
+          view={view}
+          cookie={ADMIN_PRODUCTS_VIEW_COOKIE}
+          hrefs={{ list: href({ view: "list", page: 1 }), grid: href({ view: "grid", page: 1 }) }}
+          ariaLabel="Products view"
+        />
       </div>
 
       {view === "grid" ? (

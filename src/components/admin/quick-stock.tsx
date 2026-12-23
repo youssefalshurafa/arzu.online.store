@@ -4,6 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { Link2, Minus, PackageMinus, PackagePlus, Plus, Search, Undo2, X } from "lucide-react";
 import { adjustStock, type StockAdjustment, type StockChange } from "@/actions/admin/stock";
 import type { QuickStockProduct } from "@/lib/data/admin";
+import { ADMIN_STOCK_VIEW_COOKIE } from "@/lib/constants";
+import { ViewToggle, type View } from "@/components/admin/view-toggle";
 import { ProductImage } from "@/components/store/product-image";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,6 +17,8 @@ type Done = { id: number; mode: Mode; lines: Line[]; changes: StockChange[]; und
 const MAX_PIECES = 1000;
 /** Products listed before anything is typed, or for a broad search. */
 const LIST_LIMIT = 24;
+/** The grid is for finding a model by its photo, so it shows more. */
+const GRID_LIMIT = 60;
 /** Recent changes that can still be undone from this tab. */
 const HISTORY_SIZE = 5;
 
@@ -47,8 +51,17 @@ function summary(changes: StockChange[], verb: "left" | "now") {
  * each size were sold (or received) and save. Counts come from the page and are refreshed
  * by the action, so they stay in step with website orders.
  */
-export function QuickStock({ products, lowStockThreshold }: { products: QuickStockProduct[]; lowStockThreshold: number }) {
+export function QuickStock({
+  products,
+  lowStockThreshold,
+  initialView,
+}: {
+  products: QuickStockProduct[];
+  lowStockThreshold: number;
+  initialView: View;
+}) {
   const [mode, setMode] = useState<Mode>("sell");
+  const [view, setView] = useState<View>(initialView);
   const [query, setQuery] = useState("");
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<{ productId: string; values: Record<string, number> }>({ productId: "", values: {} });
@@ -59,6 +72,7 @@ export function QuickStock({ products, lowStockThreshold }: { products: QuickSto
 
   const { matches, exact } = matchProducts(products, query);
   const typed = query.trim() !== "";
+  const limit = view === "grid" ? GRID_LIMIT : LIST_LIMIT;
   const selected =
     products.find((p) => p.id === pickedId) ?? exact ?? (typed && matches.length === 1 ? matches[0] : undefined);
 
@@ -308,38 +322,69 @@ export function QuickStock({ products, lowStockThreshold }: { products: QuickSto
           </button>
         </section>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Products">
-          {matches.length === 0 && <li className="py-8 text-center text-sm text-muted sm:col-span-2">No product matches “{query.trim()}”.</li>}
-          {matches.slice(0, LIST_LIMIT).map((product) => {
-            const inStock = product.entries.reduce((sum, e) => sum + e.stock, 0);
-            return (
-              <li key={product.id}>
-                <button
-                  type="button"
-                  onClick={() => setPickedId(product.id)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-2 text-start hover:border-ink"
-                >
-                  <div className="relative aspect-3/4 w-10 shrink-0 overflow-hidden rounded-md bg-sand">
-                    <ProductImage src={product.image} alt="" fill sizes="40px" className="object-cover" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      #{product.modelCode}
-                      {!product.isActive && <span className="ms-2 text-xs font-normal text-muted">Hidden</span>}
-                    </p>
-                    <p className="truncate text-xs text-muted">{product.titleEn}</p>
-                  </div>
-                  <span className="shrink-0 pe-1 text-xs text-muted">{inStock} pcs</span>
-                </button>
-              </li>
-            );
-          })}
-          {matches.length > LIST_LIMIT && (
-            <li className="text-center text-xs text-muted sm:col-span-2">
-              {matches.length - LIST_LIMIT} more — type a model code to narrow it down.
-            </li>
+        <section className="grid grid-cols-1 gap-2" aria-label="Products">
+          <ViewToggle view={view} cookie={ADMIN_STOCK_VIEW_COOKIE} onChange={setView} ariaLabel="Products view" />
+          {matches.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted">No product matches “{query.trim()}”.</p>
+          ) : view === "grid" ? (
+            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+              {matches.slice(0, limit).map((product) => (
+                <li key={product.id}>
+                  <button type="button" onClick={() => setPickedId(product.id)} className="group block w-full" title={product.titleEn}>
+                    <span
+                      className={cn(
+                        "relative block aspect-3/4 overflow-hidden rounded-xl bg-sand ring-1 ring-line transition group-hover:ring-ink",
+                        !product.isActive && "opacity-60",
+                      )}
+                    >
+                      <ProductImage
+                        src={product.image}
+                        alt={product.titleEn}
+                        fill
+                        sizes="(min-width: 640px) 160px, 33vw"
+                        className="object-cover"
+                      />
+                      {!product.isActive && (
+                        <span className="absolute start-1.5 top-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] text-white">Hidden</span>
+                      )}
+                    </span>
+                    <span className="mt-1.5 block text-center text-sm font-medium group-hover:underline">#{product.modelCode}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {matches.slice(0, limit).map((product) => {
+                const inStock = product.entries.reduce((sum, e) => sum + e.stock, 0);
+                return (
+                  <li key={product.id}>
+                    <button
+                      type="button"
+                      onClick={() => setPickedId(product.id)}
+                      className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-2 text-start hover:border-ink"
+                    >
+                      <div className="relative aspect-3/4 w-10 shrink-0 overflow-hidden rounded-md bg-sand">
+                        <ProductImage src={product.image} alt="" fill sizes="40px" className="object-cover" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium">
+                          #{product.modelCode}
+                          {!product.isActive && <span className="ms-2 text-xs font-normal text-muted">Hidden</span>}
+                        </p>
+                        <p className="truncate text-xs text-muted">{product.titleEn}</p>
+                      </div>
+                      <span className="shrink-0 pe-1 text-xs text-muted">{inStock} pcs</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </ul>
+          {matches.length > limit && (
+            <p className="text-center text-xs text-muted">{matches.length - limit} more — type a model code to narrow it down.</p>
+          )}
+        </section>
       )}
 
       {selected && recent}
