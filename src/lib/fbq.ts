@@ -2,7 +2,7 @@
 // phone numbers, emails or addresses. The order's Purchase is also sent from the server,
 // hashed, by src/lib/meta-capi.ts with the same event ID, so Meta counts it once.
 
-export const META_PIXEL_ID = "1044101848219003";
+export const META_PIXEL_ID = "4708200482744037";
 export const PIXEL_CURRENCY = "EGP";
 
 /**
