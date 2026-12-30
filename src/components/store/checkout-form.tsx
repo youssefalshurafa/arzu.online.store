@@ -13,6 +13,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ProductImage } from "./product-image";
 import { cartSubtotal, useCart } from "@/lib/cart/store";
 import { formatEGP } from "@/lib/format";
+import { trackInitiateCheckout, trackPurchase } from "@/lib/fbq";
 import { localePath } from "@/lib/i18n/config";
 import { t } from "@/lib/i18n/interpolate";
 import { cn } from "@/lib/utils";
@@ -76,12 +77,20 @@ export function CheckoutForm({ zones: initialZones, payments, shipping: initialS
     });
   }, [hasHydrated, items, signature, reconcile, dict]);
 
+  // Meta Pixel: InitiateCheckout each time the checkout form is shown with items in the cart.
+  const hasItems = items.length > 0;
+  useEffect(() => {
+    if (hasHydrated && hasItems) trackInitiateCheckout(useCart.getState().items);
+  }, [hasHydrated, hasItems]);
+
   // Order placed: empty the cart and go to the confirmation (or hosted payment) page.
   // The ref guard matters because this route stays mounted (hidden) after navigating away,
   // and effects run again when the customer comes back to checkout.
   useEffect(() => {
     if (state.status !== "success" || handledState.current === state) return;
     handledState.current = state;
+    // Sent here, before leaving: the confirmation page's address is the order's private link.
+    trackPurchase(state.purchase);
     setRedirecting(true);
     clear();
     if (/^https?:\/\//.test(state.redirectTo)) window.location.assign(state.redirectTo);

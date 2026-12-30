@@ -5,6 +5,7 @@ import { Header } from "@/components/store/header";
 import { Footer } from "@/components/store/footer";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { ContactBubble } from "@/components/store/contact-bubble";
+import { MetaPixel } from "@/components/store/meta-pixel";
 import { DictionaryProvider } from "@/components/providers/dictionary-provider";
 import { getDictionary, getLocale } from "@/lib/i18n/server";
 import { getSiteContent } from "@/lib/content/queries";
@@ -52,6 +53,7 @@ export default async function StoreRootLayout({ children }: LayoutProps<"/[lang]
           <ContactBubble />
           <CartDrawer shipping={shipping} />
         </DictionaryProvider>
+        <MetaPixel />
       </body>
     </html>
   );

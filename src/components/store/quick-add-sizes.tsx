@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCart } from "@/lib/cart/store";
 import { useDictionary } from "@/components/providers/dictionary-provider";
 import { cn } from "@/lib/utils";
+import { trackAddToCart } from "@/lib/fbq";
 import type { ProductCardData } from "@/lib/data/catalog";
 
 /**
@@ -51,7 +52,7 @@ export function QuickAddSizes({ product, href }: { product: ProductCardData; hre
                 className={pillClass}
                 title={inStock ? `${dict.product.quickAdd}: ${size}` : dict.product.outOfStock}
                 aria-label={inStock ? `${dict.product.quickAdd} ${size}` : `${size} — ${dict.product.outOfStock}`}
-                onClick={() =>
+                onClick={() => {
                   addItem({
                     variantId: variant.id,
                     productId: product.id,
@@ -64,8 +65,9 @@ export function QuickAddSizes({ product, href }: { product: ProductCardData; hre
                     price: product.price,
                     image: product.images[0] ?? null,
                     maxQuantity: variant.stock,
-                  })
-                }
+                  });
+                  trackAddToCart(product, 1);
+                }}
               >
                 {size}
               </button>

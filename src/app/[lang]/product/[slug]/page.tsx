@@ -10,6 +10,7 @@ import { ProductGallery } from "@/components/store/product-gallery";
 import { ProductPurchase } from "@/components/store/product-purchase";
 import { ProductGrid } from "@/components/store/product-grid";
 import { Price } from "@/components/store/price";
+import { MetaViewContent } from "@/components/store/meta-pixel";
 import { discountPercent } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
@@ -136,6 +137,7 @@ async function ProductContent({
           <h1 className="mt-4 font-display text-4xl leading-tight font-medium md:text-5xl">{title}</h1>
           <Price price={product.price} compareAtPrice={product.compareAtPrice} locale={locale} size="lg" className="mt-4" />
 
+          <MetaViewContent modelCode={product.modelCode} price={product.price} />
           <div className="mt-8">
             <ProductPurchase
               key={product.id}

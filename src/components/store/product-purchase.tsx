@@ -7,6 +7,7 @@ import { useCart } from "@/lib/cart/store";
 import { MAX_QTY_PER_LINE } from "@/lib/constants";
 import { t } from "@/lib/i18n/interpolate";
 import { cn } from "@/lib/utils";
+import { trackAddToCart } from "@/lib/fbq";
 import { Button } from "@/components/ui/button";
 import { SizeGuideButton } from "./size-guide";
 import { RestockNotify } from "./restock-notify";
@@ -65,6 +66,7 @@ export function ProductPurchase({ product }: { product: PurchaseProduct }) {
       },
       quantity,
     );
+    trackAddToCart(product, quantity);
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 2000);
   };

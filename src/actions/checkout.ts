@@ -15,6 +15,8 @@ import { loadShippingSettings } from "@/lib/data/settings";
 import { shippingFeeFor } from "@/lib/shipping-settings";
 import { sendNewOrderWhatsApp } from "@/lib/order-alerts";
 import { publicSiteOrigin } from "@/lib/site-url";
+import { metaRequestContext, sendMetaPurchase } from "@/lib/meta-capi";
+import type { PixelPurchase } from "@/lib/fbq";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 export type CheckoutFieldErrors = Partial<
@@ -24,7 +26,7 @@ export type CheckoutFieldErrors = Partial<
 export type CheckoutState =
   | { status: "idle" }
   | { status: "error"; message: string; fieldErrors?: CheckoutFieldErrors }
-  | { status: "success"; redirectTo: string; orderNumber: string };
+  | { status: "success"; redirectTo: string; orderNumber: string; purchase: PixelPurchase };
 
 class CheckoutError extends Error {}
 
@@ -94,7 +96,8 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const [session, shippingSettings] = await Promise.all([auth(), loadShippingSettings()]);
   const userId = session?.user?.id ?? null;
 
-  let order: { id: string; orderNumber: string; accessToken: string; total: number; governorate: string };
+  let order: { id: string; orderNumber: string; accessToken: string; subtotal: number; total: number; governorate: string };
+  let modelCodes: string[] = [];
   let touchedSlugs: string[] = [];
 
   try {
@@ -180,13 +183,18 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
           locale,
           items: { create: orderItems },
         },
-        select: { id: true, orderNumber: true, accessToken: true, total: true, governorate: true },
+        select: { id: true, orderNumber: true, accessToken: true, subtotal: true, total: true, governorate: true },
       });
 
-      return { created, slugs: [...new Set(variants.map((v) => v.product.slug))] };
+      return {
+        created,
+        slugs: [...new Set(variants.map((v) => v.product.slug))],
+        modelCodes: [...new Set(orderItems.map((item) => item.modelCode))],
+      };
     });
     order = result.created;
     touchedSlugs = result.slugs;
+    modelCodes = result.modelCodes;
   } catch (error) {
     if (error instanceof CheckoutError) return { status: "error", message: error.message };
     console.error("placeOrder failed", error);
@@ -203,6 +211,15 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const { id, orderNumber, total, governorate } = order;
   after(() => sendNewOrderWhatsApp({ id, orderNumber, total, governorate, pieces, paymentMethod: input.paymentMethod }, origin));
 
+  // Meta Purchase: products only (no shipping). The browser sends it too, with the same event ID.
+  const purchase: PixelPurchase = { eventId: orderNumber, value: order.subtotal, contentIds: modelCodes, numItems: pieces };
+  const metaContext = await metaRequestContext();
+  if (metaContext) {
+    const customer = { name: input.customerName, phone: input.customerPhone };
+    const sourceUrl = `${origin}${localePath(locale, "/checkout")}`;
+    after(() => sendMetaPurchase(purchase, customer, metaContext, sourceUrl));
+  }
+
   const confirmationPath = localePath(locale, `/order/${order.accessToken}`);
 
   if (input.paymentMethod !== "COD") {
@@ -216,7 +233,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
         customerEmail: input.customerEmail,
       });
       if (payment.kind === "redirect") {
-        return { status: "success", redirectTo: payment.url, orderNumber: order.orderNumber };
+        return { status: "success", redirectTo: payment.url, orderNumber: order.orderNumber, purchase };
       }
     } catch (error) {
       // The order exists (unpaid); the customer lands on the confirmation page and can pay on delivery.
@@ -224,5 +241,5 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     }
   }
 
-  return { status: "success", redirectTo: confirmationPath, orderNumber: order.orderNumber };
+  return { status: "success", redirectTo: confirmationPath, orderNumber: order.orderNumber, purchase };
 }
