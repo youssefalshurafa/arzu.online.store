@@ -54,6 +54,9 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
     const qs = sp.toString();
     return qs ? `/admin/products?${qs}` : "/admin/products";
   };
+  // Product links carry this list's page, filters and search, so "Back to products" returns here.
+  const listQuery = href({}).split("?")[1];
+  const productHref = (id: string) => `/admin/products/${id}${listQuery ? `?back=${encodeURIComponent(listQuery)}` : ""}`;
 
   return (
     <>
@@ -116,7 +119,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8" aria-label="Products">
             {products.map((product) => (
               <li key={product.id}>
-                <Link href={`/admin/products/${product.id}`} className="group block" title={product.titleEn}>
+                <Link href={productHref(product.id)} className="group block" title={product.titleEn}>
                   <div
                     className={cn(
                       "relative aspect-3/4 overflow-hidden rounded-xl bg-sand ring-1 ring-line transition group-hover:ring-ink",
@@ -169,7 +172,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                       <ProductImage src={product.images[0]} alt="" fill sizes="40px" className="object-cover" />
                     </div>
                     <div className="min-w-0">
-                      <Link href={`/admin/products/${product.id}`} className="font-medium hover:underline">
+                      <Link href={productHref(product.id)} className="font-medium hover:underline">
                         #{product.modelCode}
                       </Link>
                       <p className="max-w-60 truncate text-xs text-muted">{product.titleEn}</p>
@@ -233,7 +236,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                   </div>
                 </td>
                 <td className={`${tableClasses.td} text-end`}>
-                  <Link href={`/admin/products/${product.id}`} className={buttonClasses("ghost", "sm")}>
+                  <Link href={productHref(product.id)} className={buttonClasses("ghost", "sm")}>
                     <Pencil className="h-4 w-4" /> Edit
                   </Link>
                 </td>

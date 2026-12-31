@@ -11,6 +11,19 @@ import { buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Edit product" };
 
+/** The products list this product was opened from (its page, filters and search), from ?back=. */
+function productsListHref(back: unknown) {
+  if (typeof back !== "string") return "/admin/products";
+  const from = new URLSearchParams(back);
+  const sp = new URLSearchParams();
+  for (const key of ["q", "status", "view", "page"]) {
+    const value = from.get(key);
+    if (value) sp.set(key, value);
+  }
+  const qs = sp.toString();
+  return qs ? `/admin/products?${qs}` : "/admin/products";
+}
+
 export default async function EditProductPage({ params, searchParams }: PageProps<"/admin/products/[id]">) {
   await requireAdmin();
   const [{ id }, query] = await Promise.all([params, searchParams]);
@@ -22,7 +35,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
       <PageHeader
         title={`#${product.modelCode} · ${product.titleEn}`}
         description={
-          <Link href="/admin/products" className="hover:text-ink">
+          <Link href={productsListHref(query.back)} className="hover:text-ink">
             ← Back to products
           </Link>
         }
